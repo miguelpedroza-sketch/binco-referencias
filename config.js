@@ -10,8 +10,8 @@
 // NUNCA pongas aquí la llave "service_role" ni la contraseña de la base.
 // =====================================================================
 window.BINCO_CONFIG = {
-  supabaseUrl: 'https://TU_PROYECTO.supabase.co',
-  supabaseAnonKey: 'TU_ANON_KEY',
+  supabaseUrl: 'https://ntgrhxlwrgiyszqkyosp.supabase.co',
+  supabaseAnonKey: 'sb_publishable_jNjLH0iLPsbC2Soq7-ZBOQ_7wO1tHBa',
   // Cierra la sesión sola después de estos minutos sin actividad.
   minutosInactividad: 30
 };
