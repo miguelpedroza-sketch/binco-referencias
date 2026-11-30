@@ -1233,7 +1233,7 @@ async function handle(a, el, ev){
       if (q.porConfirmar) nc.confirmadas[id] = document.getElementById('m-qc').checked;
       await put('config', nc); log('Modificó texto de pregunta', {entidad:'pregunta', entidadId:id, cambios:[{campo:q.celda, antes, despues:txt}], motivo:mo}); S.modal = null; rerender(true); }); }
     case 'cargarDemo': return openModal('Cargar expedientes ficticios', '<p>Se agregarán clientes, procesos, referencias, llamadas y usuarios ficticios para probar el flujo. Todos llevan la marca “Ficticio”.</p>', 'Cargar', async () => { S.modal = null; rerender(true); await cargarDemo(); toast('Datos ficticios cargados.'); });
-    case 'logout': { S.manualLogout = true; if (S.sb) await S.sb.auth.signOut(); return; }
+    case 'logout': { S.manualLogout = true; if (S.sb) await S.sb.auth.signOut({scope:'local'}); return; }
     case 'olvide': {
       const em = (document.getElementById('lg-email') || {}).value || '';
       if (!em.trim()){ S.loginErr = 'Escribe tu correo y vuelve a pulsar “Olvidé mi contraseña”.'; S.loginMsg = ''; return rerender(); }
@@ -1552,6 +1552,7 @@ async function iniciarSesion(session){
     return rerender();
   }
   if (S.mode === 'live' && S.uid === session.user.id) return;
+  marcarActividad(true);
   S.uid = session.user.id; S.myName = session.user.email || ''; S.mode = 'loading'; rerender();
   try { await cargarTodo(); }
   catch (e) { toast('No se pudo leer la base de datos: ' + traducirError(e), 'bad'); }
@@ -1574,13 +1575,27 @@ async function guardarNuevaPass(){
   S.mode = 'loading'; const {data:ses} = await S.sb.auth.getSession(); iniciarSesion(ses.session);
   setTimeout(() => toast('Contraseña actualizada.'), 300);
 }
+// Inactividad: cuenta la actividad de cualquier pestaña abierta de la aplicación
+// y solo cierra la sesión de este navegador (no la de otros equipos).
+const CLAVE_ACTIVIDAD = 'binco-referencias:ultima-actividad';
+function marcarActividad(forzar){
+  const ahora = Date.now();
+  if (!forzar && ahora - (marcarActividad.ult || 0) < 15000) return;
+  marcarActividad.ult = ahora;
+  try { localStorage.setItem(CLAVE_ACTIVIDAD, String(ahora)); } catch (e) {}
+}
+function ultimaActividad(){
+  let v = marcarActividad.ult || 0;
+  try { v = Math.max(v, +localStorage.getItem(CLAVE_ACTIVIDAD) || 0); } catch (e) {}
+  return v;
+}
 function vigilarInactividad(minutos){
-  let ultimo = Date.now();
-  ['click', 'keydown', 'pointermove', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { ultimo = Date.now(); }, {passive:true}));
+  marcarActividad(true);
+  ['click', 'keydown', 'pointermove', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, () => marcarActividad(false), {passive:true}));
   setInterval(() => {
-    if (S.mode === 'live' && Date.now() - ultimo > minutos * 60000){
+    if (S.mode === 'live' && Date.now() - ultimaActividad() > minutos * 60000){
       S.motivoSalida = 'Tu sesión se cerró por inactividad.';
-      S.sb.auth.signOut();
+      S.sb.auth.signOut({scope:'local'});
     }
   }, 30000);
 }
