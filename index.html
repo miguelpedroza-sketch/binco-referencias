@@ -1,0 +1,1602 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>BINCO Referencias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+/* Layout: back-office app — fixed left rail, top search bar, content column; work screens split list | detail */
+:root{
+  --bg:#F1F4F3; --surface:#FFFFFF; --surface-2:#E8EEEC; --line:#D3DCD9; --fg:#15211E; --muted:#56665F;
+  --accent:#0D6655; --accent-fg:#FFFFFF; --accent-soft:#D8EEE8; --rail:#0F2E29; --rail-fg:#D5E6E1; --rail-muted:#88A8A0;
+  --ok:#1D7A3E; --ok-soft:#DDF2E3; --warn:#9A5B00; --warn-soft:#FBEBCF; --bad:#B3261E; --bad-soft:#F8DEDB;
+  --info:#24569F; --info-soft:#DDE7F7; --neutral:#5E6B67; --neutral-soft:#E6EBE9;
+  --f-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1413; --surface:#151D1B; --surface-2:#1C2725; --line:#2B3936; --fg:#E3ECE9; --muted:#93A6A0;
+  --accent:#4DC0A5; --accent-fg:#06201A; --accent-soft:#16392F; --rail:#0A1110; --rail-fg:#CFE2DC; --rail-muted:#7D978F;
+  --ok:#62C886; --ok-soft:#173523; --warn:#E3A645; --warn-soft:#3A2B12; --bad:#F2786D; --bad-soft:#3D1C19;
+  --info:#86AAF0; --info-soft:#1A2741; --neutral:#A3B2AD; --neutral-soft:#232E2B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1413; --surface:#151D1B; --surface-2:#1C2725; --line:#2B3936; --fg:#E3ECE9; --muted:#93A6A0;
+  --accent:#4DC0A5; --accent-fg:#06201A; --accent-soft:#16392F; --rail:#0A1110; --rail-fg:#CFE2DC; --rail-muted:#7D978F;
+  --ok:#62C886; --ok-soft:#173523; --warn:#E3A645; --warn-soft:#3A2B12; --bad:#F2786D; --bad-soft:#3D1C19;
+  --info:#86AAF0; --info-soft:#1A2741; --neutral:#A3B2AD; --neutral-soft:#232E2B; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+img{max-width:100%}
+.login{display:flex;flex-direction:column;gap:12px}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-sans);font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100%}
+.rail{background:var(--rail);color:var(--rail-fg);display:flex;flex-direction:column;gap:4px;padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 16px}
+.brand-mark{width:34px;height:34px;border-radius:7px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:700;letter-spacing:.02em;font-size:13px}
+.brand b{display:block;font-size:15px;letter-spacing:.04em}
+.brand small{color:var(--rail-muted);font-size:11.5px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--rail-fg);cursor:pointer;text-align:left;font-size:13.5px}
+.nav svg{width:17px;height:17px;flex:none;opacity:.85}
+.nav:hover{background:rgba(255,255,255,.07)}
+.nav.on{background:rgba(255,255,255,.13);font-weight:600}
+.nav .count{margin-left:auto;font-size:11px;background:var(--accent);color:var(--accent-fg);border-radius:10px;padding:1px 7px}
+.rail-sep{height:1px;background:rgba(255,255,255,.1);margin:10px 4px}
+.rail-foot{margin-top:auto;padding:10px 8px 0;font-size:12px;color:var(--rail-muted);display:flex;flex-direction:column;gap:6px}
+.rail-foot b{color:var(--rail-fg);font-weight:600}
+.rail-foot select{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:5px;color:var(--rail-fg);width:100%}
+.rail-foot select option{color:#15211E;background:#fff}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding-block:10px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.menu-btn{display:none}
+.search{flex:1;max-width:520px;position:relative}
+.search input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted)}
+.mode{font-size:12px;padding:4px 9px;border-radius:12px;white-space:nowrap}
+.mode.live{background:var(--ok-soft);color:var(--ok)}
+.mode.demo{background:var(--warn-soft);color:var(--warn)}
+.content{padding-block:22px 60px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px;max-width:1320px;width:100%}
+h1{font-size:22px;margin:0;font-weight:600;text-wrap:balance}
+h2{font-size:15.5px;margin:0;font-weight:600}
+h3{font-size:13.5px;margin:0;font-weight:600}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.head p{margin:4px 0 0;color:var(--muted)}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.warn{border-color:var(--warn);color:var(--warn)}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:15px;height:15px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:2px;cursor:pointer;text-align:left}
+.kpi:hover{border-color:var(--accent)}
+.kpi .n{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .l{font-size:12.5px;color:var(--muted)}
+.kpi.alert .n{color:var(--warn)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.t-ok{background:var(--ok-soft);color:var(--ok)} .t-warn{background:var(--warn-soft);color:var(--warn)} .t-bad{background:var(--bad-soft);color:var(--bad)}
+.t-info{background:var(--info-soft);color:var(--info)} .t-neutral{background:var(--neutral-soft);color:var(--neutral)} .t-accent{background:var(--accent-soft);color:var(--accent)}
+.chip{font-size:11px;padding:1px 7px;border-radius:4px;background:var(--surface-2);color:var(--muted);font-weight:500;white-space:nowrap}
+.chip.amber{background:var(--warn-soft);color:var(--warn)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--accent-soft)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label{font-size:12px;color:var(--muted);font-weight:500}
+.fld input,.fld select,.fld textarea{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);min-width:0;width:100%}
+.fld textarea{min-height:74px;resize:vertical}
+.fld .req{color:var(--bad)}
+.fld .hint{font-size:11.5px;color:var(--muted)}
+.fld.err input,.fld.err select{border-color:var(--bad)}
+.form2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+/* wizard */
+.steps{display:flex;gap:4px;flex-wrap:wrap}
+.step{flex:1;min-width:120px;display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.step .bar{height:4px;border-radius:2px;background:var(--line)}
+.step.done .bar{background:var(--accent)} .step.on .bar{background:var(--accent);opacity:.55}
+.step span{font-size:12px;color:var(--muted)} .step.on span{color:var(--fg);font-weight:600}
+.refcard{border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.refcard-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.warnbox{border:1px solid var(--warn);background:var(--warn-soft);color:var(--fg);border-radius:var(--r);padding:10px 12px;font-size:13px}
+.infobox{border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r);padding:10px 12px;font-size:13px}
+.badbox{border:1px solid var(--bad);background:var(--bad-soft);border-radius:var(--r);padding:10px 12px;font-size:13px}
+/* work view */
+.work{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:14px;align-items:start}
+.reflist{display:flex;flex-direction:column;gap:6px}
+.refitem{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface);cursor:pointer;display:flex;flex-direction:column;gap:5px;text-align:left;width:100%}
+.refitem:hover{border-color:var(--muted)}
+.refitem.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.refitem .top{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.reftype{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 16px}
+.meta div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.meta dt,.meta .k{font-size:11.5px;color:var(--muted)}
+.meta .v{font-weight:500;overflow-wrap:anywhere}
+.tel{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:17px;font-weight:500;letter-spacing:.02em}
+.timeline{display:flex;flex-direction:column;gap:10px}
+.att{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.att-h{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:9px 12px;background:var(--surface-2);font-size:12.5px}
+.att-b{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.qa{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:4px 14px;font-size:13px}
+.qa .q{color:var(--muted)}
+.qa .a{font-weight:500}
+.callform{border:2px solid var(--accent);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:14px;background:var(--surface)}
+.qitem{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.qitem:first-child{border-top:0}
+.qitem .ql{font-weight:500;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:5px 12px;cursor:pointer;font-size:12.5px}
+.opt:hover{border-color:var(--accent)}
+.opt.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{border:0;background:none;padding:9px 12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+.tab.on{color:var(--fg);border-bottom-color:var(--accent)}
+.tab .count{font-size:11px;background:var(--surface-2);border-radius:9px;padding:0 6px;margin-left:4px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.barrow{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:12.5px}
+.track{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.fill{height:100%;background:var(--accent);border-radius:5px}
+.feed{display:flex;flex-direction:column}
+.feed-i{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.feed-i:first-child{border-top:0}
+.feed-i time{color:var(--muted);font-size:11.5px;grid-column:2}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:5px;grid-row:span 2}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+.proc{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.proc-h{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.proc-b{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.overlay{position:fixed;inset:0;background:rgba(5,15,12,.5);display:grid;place-items:center;z-index:50;padding:16px}
+.modal{background:var(--surface);border-radius:10px;border:1px solid var(--line);width:min(560px,100%);max-height:90vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.modal-a{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:8px;z-index:60;max-width:min(420px,calc(100% - 32px));font-size:13px}
+.toast.bad{background:var(--bad);color:#fff}
+.guide{max-width:820px;display:flex;flex-direction:column;gap:14px}
+.guide p,.guide li{max-width:68ch}
+.guide ol,.guide ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+code{font-family:var(--f-mono);font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.gate{min-height:100vh;display:grid;place-items:center;padding:16px}
+.gate .panel{max-width:460px;display:flex;flex-direction:column;gap:12px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer}
+.chk input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent)}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:fixed;left:0;top:0;bottom:0;width:250px;z-index:40;transform:translateX(-105%);transition:transform .2s;height:auto;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+  .rail.open{transform:none}
+  .menu-btn{display:inline-flex}
+  .work,.split{grid-template-columns:minmax(0,1fr)}
+  .qa{grid-template-columns:minmax(0,1fr)}
+  .qa .a{margin-bottom:6px}
+  .mode{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   CATÁLOGO DE PREGUNTAS — tomado de "NUEVO FORMATO DE REFERENCIAS (2).xlsx", hoja BASE
+   (opciones = listas desplegables originales de cada celda)
+   ========================================================= */
+const OP_TIEMPO = ['Toda la Vida','Menos de 1 año','de 1 a 2 años','de 3 a 4 años','Mas'];
+const CATALOGO = {
+  personal: [
+    {id:'p_dom',    label:'¿Conoce el domicilio del titular?', ops:['NO','SOLO COLONIA','SOLO MUNICIPIO','COF.DATOS SOLICITUD'], celda:'Fila 10'},
+    {id:'p_tdom',   label:'¿Sabe si el domicilio es de renta, propio o familiar?', ops:['RENTA','PROPIO','FAMILIAR','NO TIENE INFORMACIÓN'], celda:'Fila 12'},
+    {id:'p_par',    label:'¿Parentesco?', ops:['PADRE','MADRE','HERMANO/A','TIO/A','SOBRINO/A','PRIMO/A','AMIGO/A','VECINO/A','HIJO/A','OTRO'], celda:'Fila 14'},
+    {id:'p_tiempo', label:'¿Cuánto tiempo tiene de conocerlo?', ops:OP_TIEMPO, celda:'Fila 16'},
+    {id:'p_frec',   label:'¿Con qué frecuencia tienen contacto?', ops:['1 Vez a la semana','Cada 15 Días','Una Vez al Mes','Eventualmente','Diario','Otro'], celda:'Fila 18'},
+    {id:'p_trab',   label:'¿Me podría confirmar a qué se dedica o en dónde trabaja?', ops:['SI','NO'], detalle:'¿Qué indicó la referencia?', celda:'Fila 20'},
+    {id:'p_resp',   label:'¿Considera usted que el cliente es una persona financieramente responsable?', ops:['SI','NO','DESCONOCE'], celda:'Fila 22'},
+    {id:'p_recado', label:'¿Le podemos dejar algún recado con usted?', ops:['SI','NO'], celda:'Fila 24'}
+  ],
+  laboral: [
+    {id:'l_labora', label:'¿Confirma que el cliente labora en la empresa?', ops:['SI','NO'], celda:'Col. Z fila 10', porConfirmar:true},
+    {id:'l_puesto', label:'¿Qué puesto ocupa el cliente?', ops:['OBRERO','EJECUTIVO','JEFE','SUPERVISOR','ADMINISTRATIVO','GERENTE','OTRO'], celda:'Lista oculta A20/E20/I20', porConfirmar:true},
+    {id:'l_antig',  label:'¿Qué antigüedad tiene el cliente en la empresa?', ops:['6 MESES','1 AÑO','2 AÑOS','3 AÑOS','4 AÑOS','DE 5 A MAS'], celda:'Col. Z fila 14', porConfirmar:true},
+    {id:'l_contr',  label:'¿Qué tipo de contrato tiene?', ops:['INDEFINIDO','EVENTUAL','TEMPORAL','OTRO'], celda:'Col. Z fila 16', porConfirmar:true},
+    {id:'l_f18',    label:'Pregunta laboral de la fila 18 (texto por confirmar)', ops:['SI','NO'], celda:'Col. Z fila 18', porConfirmar:true},
+    {id:'l_f20',    label:'Pregunta laboral de la fila 20 (texto por confirmar)', ops:['SI','NO'], celda:'Col. Z fila 20', porConfirmar:true},
+    {id:'l_f24',    label:'Pregunta laboral de la fila 24 (texto por confirmar)', ops:['SI','NO'], celda:'Col. Z fila 24', porConfirmar:true}
+  ],
+  adicional: [
+    {id:'a_prop',   label:'¿Me puede confirmar si es usted el propietario de la vivienda?', ops:['SI','NO','NO CORRESPONDE'], celda:'Fila 10'},
+    {id:'a_dir',    label:'Dirección del domicilio', tipo:'texto', celda:'Fila 12'},
+    {id:'a_par',    label:'Parentesco', ops:['PROPIETARIO','PADRE','HERMANO','FAMILIAR','ESPOSA (O)','OTRO'], celda:'Fila 14'},
+    {id:'a_tiempo', label:'¿Cuánto tiempo tiene de conocerlo?', ops:OP_TIEMPO, celda:'Fila 16'},
+    {id:'a_frec',   label:'¿Con qué frecuencia tiene contacto con el Sr. (Sra.)?', ops:['1 Vez a la semana','Cada 15 Días','Una Vez al Mes','Eventualmente','Otro'], celda:'Fila 18'},
+    {id:'a_trab',   label:'¿Tiene información de dónde trabaja?', ops:['SI','NO','NO CORRESPONDE'], detalle:'¿Qué indicó la referencia?', celda:'Fila 20'},
+    {id:'a_frec2',  label:'¿Con qué frecuencia tiene contacto con el Sr. (Sra.)?', ops:['1 Vez a la semana','Cada 15 Días','Una Vez al Mes','Eventualmente','Otro'], celda:'Fila 24', duda:'En el formato original esta pregunta se repite (filas 18 y 24).'}
+  ]
+};
+const ADIC_SUBTIPOS = ['REFERENCIA ADICIONAL','PROPIETARIO DEL INMUEBLE (CASA)','REFERENCIA DE INGRESOS ADICIONALES'];
+const CANALES = ['Maat','Nómina','App'];
+const TIPO_LABEL = {personal:'Referencia personal', laboral:'Referencia laboral', adicional:'Referencia adicional'};
+const ROLES = {asesor:'Asesor comercial', validador:'Validación de referencias', supervisor:'Supervisor', admin:'Administrador'};
+const PEST = {
+  borrador:['Borrador','neutral'], pendiente:['Pendiente de validación','info'], en_proceso:['En proceso','accent'],
+  segundo_intento:['Pendiente de segundo intento','warn'], aclaracion:['Pendiente de aclaración del asesor','warn'],
+  parcial:['Validación parcial','warn'], completada:['Validación completada','ok'], cancelado:['Cancelado','bad']
+};
+const REST = {
+  pendiente:['Pendiente de llamada','info'], en_proceso:['En llamada / seguimiento','accent'], no_contesto:['No contestó','warn'],
+  segundo_intento:['Segundo intento','warn'], validada:['Validada','ok'], no_localizable:['No localizable','bad']
+};
+const RESULTADOS = ['Contestó','No contestó','Buzón de voz','Número equivocado','Fuera de servicio / no existe','Pidió llamar más tarde'];
+const CERRADOS = ['completada','parcial','cancelado'];
+const COLS = ['usuarios','clientes','procesos','referencias','intentos','bitacora','solicitudes','config'];
+
+/* ========================= utilidades ========================= */
+const ESCMAP = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESCMAP[c]);
+const rid = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const nowISO = () => new Date().toISOString();
+const pad = (n, l) => String(n).padStart(l, '0');
+const digits = s => String(s || '').replace(/\D/g, '');
+const fmtTel = t => { const d = digits(t); return d.length === 10 ? d.replace(/(\d{2})(\d{4})(\d{4})/, '$1 $2 $3') : d; };
+const maskTel = t => { const d = digits(t); return d.length >= 6 ? d.slice(0, 2) + ' •••• ' + d.slice(-4) : '—'; };
+const fmtDT = iso => iso ? new Date(iso).toLocaleString('es-MX', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '—';
+const fmtD = iso => iso ? new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('es-MX', {day:'2-digit', month:'short', year:'numeric'}) : '—';
+const dayKey = iso => { const d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); };
+const todayKey = () => dayKey(new Date().toISOString());
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const fmtDur = ms => { if (!isFinite(ms) || ms <= 0) return '—'; const h = ms / 36e5; return h < 24 ? h.toFixed(1) + ' h' : (h / 24).toFixed(1) + ' días'; };
+const pill = (map, k) => { const s = map[k] || [k, 'neutral']; return `<span class="pill t-${s[1]}">${esc(s[0])}</span>`; };
+const ICON = {
+  dash:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+  copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  dl:'<path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/>'
+};
+const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* ========================= estado ========================= */
+const S = {
+  mode:'loading', db:null, user:null, uid:null, owner:false, myName:'',
+  simUid:null, showDemo:true,
+  data:Object.fromEntries(COLS.map(c => [c, {}])),
+  view:'dashboard', p:{}, f:{}, draft:null, modal:null, toast:null, navOpen:false, pending:false
+};
+const D = S.data;
+const all = col => { const l = Object.values(D[col]); return col === 'referencias' ? l.filter(x => !x.retirada) : l; };
+
+/* ========================= persistencia ========================= */
+function snapToList(snap){
+  const docs = snap && (snap.docs || snap.documents || (Array.isArray(snap) ? snap : []));
+  return (docs || []).map(d => {
+    const data = typeof d.data === 'function' ? d.data() : (d.data !== undefined ? d.data : d);
+    return Object.assign({}, data, {id: (data && data.id) || d.id});
+  });
+}
+function traducirError(e){
+  const m = String((e && (e.message || e.error_description || e.code)) || e || 'error');
+  if (/row-level security|permission denied/i.test(m)) return 'Tu perfil no tiene permiso para esta acción.';
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
+  if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+  if (/JWT|session/i.test(m)) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
+  return m;
+}
+async function put(col, obj){
+  const prev = D[col][obj.id];
+  D[col][obj.id] = obj;
+  scheduleRender();
+  if (!S.sb) return obj;
+  let res;
+  try {
+    if (col === 'usuarios'){
+      res = await S.sb.from('usuarios').update({nombre:obj.nombre, rol:obj.rol || null, activo:obj.activo !== false}).eq('id', obj.id).select().single();
+      if (res.error) throw res.error;
+      D.usuarios[obj.id] = mapUsuario(res.data);
+    } else {
+      const data = JSON.parse(JSON.stringify(obj));
+      res = prev ? await S.sb.from(col).update({data}).eq('id', obj.id).select('data').single()
+                 : await S.sb.from(col).insert({id:obj.id, data}).select('data').single();
+      if (res.error) throw res.error;
+      D[col][obj.id] = res.data.data;
+    }
+    scheduleRender();
+    return D[col][obj.id];
+  } catch (e) {
+    if (prev) D[col][obj.id] = prev; else delete D[col][obj.id];
+    rerender(true);
+    const msg = traducirError(e);
+    toast('No se guardó: ' + msg, 'bad');
+    const err = new Error(msg); err.shown = true; throw err;
+  }
+}
+function log(accion, o){
+  o = o || {};
+  const real = S.mode === 'live' ? S.uid : null;
+  const m = me();
+  return put('bitacora', {id: rid('log'), en: nowISO(), usuarioId: m.id, realId: real && real !== m.id ? real : null,
+    accion, entidad:o.entidad || '', entidadId:o.entidadId || '', procesoId:o.procesoId || '', clienteId:o.clienteId || '',
+    detalle:o.detalle || '', motivo:o.motivo || '', cambios:o.cambios || null, demo: !!o.demo}).catch(() => null);
+}
+
+/* ========================= identidad y permisos ========================= */
+function me(){
+  if (S.mode === 'demo'){
+    if (S.simUid && D.usuarios[S.simUid]) return D.usuarios[S.simUid];
+    return D.usuarios['demo-admin'];
+  }
+  const u = D.usuarios[S.uid];
+  if (!u || u.activo === false || !u.rol) return {id:S.uid, nombre:(u && u.nombre) || S.myName || '', rol:null};
+  return u;
+}
+const rol = () => me().rol;
+const isAdmin = () => rol() === 'admin';
+const verTodo = () => ['admin', 'supervisor'].includes(rol());
+const puedeCapturar = () => ['asesor', 'admin', 'supervisor'].includes(rol());
+const puedeValidar = () => ['validador', 'admin', 'supervisor'].includes(rol());
+const uname = id => (D.usuarios[id] && D.usuarios[id].nombre) || (id ? 'Usuario ' + String(id).slice(-5) : '—');
+const qLabel = q => (D.config.preguntas && D.config.preguntas.labels && D.config.preguntas.labels[q.id]) || q.label;
+
+function visibleProcesos(){
+  let l = all('procesos');
+  if (!S.showDemo) l = l.filter(p => !p.demo);
+  if (verTodo()) return l;
+  if (rol() === 'asesor') return l.filter(p => p.asesorId === me().id);
+  if (rol() === 'validador') return l.filter(p => p.estatus !== 'borrador');
+  return [];
+}
+function puedeVerProceso(p){ return !!p && visibleProcesos().some(x => x.id === p.id); }
+function puedeVerTelCompleto(p){ return verTodo() || (rol() === 'validador') || (p && p.asesorId === me().id); }
+
+/* ========================= consultas ========================= */
+const refsDe = pid => all('referencias').filter(r => r.procesoId === pid).sort((a, b) => ({personal:0, laboral:1, adicional:2}[a.tipo] - {personal:0, laboral:1, adicional:2}[b.tipo]) || a.orden - b.orden);
+const intentosDe = refId => all('intentos').filter(i => i.referenciaId === refId).sort((a, b) => a.numero - b.numero);
+const procesosDe = cid => all('procesos').filter(p => p.clienteId === cid).sort((a, b) => (b.creadoEn || '').localeCompare(a.creadoEn || ''));
+const cliente = id => D.clientes[id] || {nombre:'(cliente no encontrado)', telefono:''};
+
+function nextFolio(col, prefix, len){
+  let max = 0;
+  all(col).forEach(x => { const m = String(x.folio || '').match(/(\d+)$/); if (m && String(x.folio).startsWith(prefix)) max = Math.max(max, +m[1]); });
+  return prefix + pad(max + 1, len);
+}
+
+/* Estatus del expediente a partir de sus referencias (no aprueba ni rechaza al cliente) */
+function estatusDerivado(p){
+  if (['borrador', 'cancelado', 'completada', 'parcial', 'aclaracion'].includes(p.estatus)) return p.estatus;
+  const refs = refsDe(p.id);
+  const hay = refs.some(r => intentosDe(r.id).length);
+  if (!hay) return 'pendiente';
+  const abiertas = refs.filter(r => ['pendiente', 'en_proceso'].includes(r.estatus));
+  const reintento = refs.filter(r => ['no_contesto', 'segundo_intento'].includes(r.estatus));
+  if (!abiertas.length && reintento.length) return 'segundo_intento';
+  return 'en_proceso';
+}
+function listoParaFinalizar(p){
+  const refs = refsDe(p.id);
+  return refs.length > 0 && refs.every(r => ['validada', 'no_localizable'].includes(r.estatus));
+}
+
+/* ========================= filtros ========================= */
+function applyFiltros(list, f){
+  f = f || {};
+  return list.filter(p => {
+    const c = cliente(p.clienteId);
+    if (f.desde && (p.fechaSolicitud || '') < f.desde) return false;
+    if (f.hasta && (p.fechaSolicitud || '') > f.hasta) return false;
+    if (f.asesor && p.asesorId !== f.asesor) return false;
+    if (f.validador && p.validadorId !== f.validador) return false;
+    if (f.canal && p.canal !== f.canal) return false;
+    if (f.estatus && p.estatus !== f.estatus) return false;
+    if (f.nombre && !norm(c.nombre).includes(norm(f.nombre))) return false;
+    if (f.tel){ const d = digits(f.tel); if (d && !(digits(c.telefono).includes(d) || refsDe(p.id).some(r => digits(r.telefono).includes(d)))) return false; }
+    if (f.tipoRef && !refsDe(p.id).some(r => r.tipo === f.tipoRef)) return false;
+    return true;
+  });
+}
+function filtrosHTML(key, campos){
+  const f = S.f[key] || {};
+  const users = r => all('usuarios').filter(u => u.rol === r || (r === 'validador' && ['admin', 'supervisor'].includes(u.rol) && all('procesos').some(p => p.validadorId === u.id)));
+  const sel = (k, lbl, opts) => `<div class="fld"><label for="f-${key}-${k}">${lbl}</label><select id="f-${key}-${k}" data-filter="${key}.${k}"><option value="">Todos</option>${opts.map(o => `<option value="${esc(o[0])}" ${f[k] === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>`;
+  const inp = (k, lbl, type, ph) => `<div class="fld"><label for="f-${key}-${k}">${lbl}</label><input id="f-${key}-${k}" type="${type}" value="${esc(f[k] || '')}" placeholder="${ph || ''}" data-filter="${key}.${k}"></div>`;
+  const parts = {
+    desde: inp('desde', 'Desde', 'date'), hasta: inp('hasta', 'Hasta', 'date'),
+    asesor: rol() === 'asesor' ? '' : sel('asesor', 'Asesor comercial', users('asesor').map(u => [u.id, u.nombre])),
+    validador: sel('validador', 'Persona que valida', users('validador').map(u => [u.id, u.nombre])),
+    canal: sel('canal', 'Canal', CANALES.map(c => [c, c])),
+    estatus: sel('estatus', 'Estatus', Object.entries(PEST).map(([k, v]) => [k, v[0]])),
+    tipoRef: sel('tipoRef', 'Tipo de referencia', Object.entries(TIPO_LABEL).map(([k, v]) => [k, v])),
+    nombre: inp('nombre', 'Nombre del cliente', 'search', 'Ej. Treviño'),
+    tel: inp('tel', 'Teléfono', 'search', '10 dígitos')
+  };
+  const activos = Object.values(f).filter(Boolean).length;
+  return `<div class="panel"><div class="filters">${campos.map(k => parts[k]).join('')}<div class="fld"><button class="btn sm ghost" data-a="clearFilters" data-k="${key}" ${activos ? '' : 'disabled'}>Limpiar filtros${activos ? ' (' + activos + ')' : ''}</button></div></div></div>`;
+}
+
+/* ========================= render ========================= */
+let rq = false;
+function scheduleRender(){ if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; render(); }); }
+function render(){
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('#content') && ['INPUT', 'TEXTAREA'].includes(a.tagName) && a.type !== 'checkbox' && !S.forceRender){ S.pending = true; return; }
+  S.forceRender = false; S.pending = false;
+  const root = document.getElementById('root');
+  if (S.mode === 'loading'){ root.innerHTML = `<div class="gate"><div class="panel"><div class="eyebrow">BINCO Crédito</div><h1>Conectando con la base de referencias…</h1><p class="muted">Cargando expedientes compartidos.</p></div></div>`; return; }
+  if (!rol()){ root.innerHTML = gateHTML(); return; }
+  const y = window.scrollY;
+  root.innerHTML = shellHTML();
+  if (S.keepScroll) window.scrollTo(0, y);
+  S.keepScroll = false;
+}
+function rerender(keep){ S.forceRender = true; S.keepScroll = !!keep; render(); }
+
+function gateHTML(){
+  const marca = `<div class="eyebrow">BINCO Crédito · Validación de referencias</div>`;
+  if (S.mode === 'login') return `<div class="gate"><form class="panel login" data-form="login">${marca}
+    <h1>Iniciar sesión</h1>
+    <div class="fld"><label for="lg-email">Correo</label><input id="lg-email" type="email" autocomplete="username" required></div>
+    <div class="fld"><label for="lg-pass">Contraseña</label><input id="lg-pass" type="password" autocomplete="current-password" required></div>
+    ${S.loginErr ? `<div class="badbox">${esc(S.loginErr)}</div>` : ''}${S.loginMsg ? `<div class="infobox">${esc(S.loginMsg)}</div>` : ''}
+    <button class="btn pri" type="submit">Entrar</button>
+    <button class="btn ghost" type="button" data-a="olvide">Olvidé mi contraseña</button>
+    <p class="muted" style="font-size:12px;margin:0">Información confidencial de BINCO Crédito. El acceso queda registrado.</p></form></div>`;
+  if (S.mode === 'recovery') return `<div class="gate"><form class="panel login" data-form="recovery">${marca}
+    <h1>Nueva contraseña</h1>
+    <div class="fld"><label for="rc-p1">Nueva contraseña</label><input id="rc-p1" type="password" autocomplete="new-password" minlength="8" required><span class="hint">Mínimo 8 caracteres.</span></div>
+    <div class="fld"><label for="rc-p2">Confirma la contraseña</label><input id="rc-p2" type="password" autocomplete="new-password" minlength="8" required></div>
+    ${S.loginErr ? `<div class="badbox">${esc(S.loginErr)}</div>` : ''}
+    <button class="btn pri" type="submit">Guardar contraseña</button></form></div>`;
+  const u = D.usuarios[S.uid];
+  return `<div class="gate"><div class="panel">${marca}
+    <h1>${u && u.activo === false ? 'Tu usuario está desactivado' : 'Tu cuenta aún no tiene un perfil asignado'}</h1>
+    <p class="muted">Entraste como <b>${esc(S.myName)}</b>. ${u && u.activo === false ? 'Pide al administrador que lo reactive.' : 'Pide al administrador que te asigne el perfil de asesor comercial o de validación. En cuanto lo haga, esta pantalla se actualizará sola.'}</p>
+    <button class="btn" data-a="logout">Cerrar sesión</button>
+  </div></div>`;
+}
+function navItems(){
+  const r = rol();
+  const n = [['dashboard', 'Dashboard', 'dash'], ['expedientes', 'Expedientes', 'folder']];
+  if (puedeCapturar()) n.push(['nuevo', 'Nueva captura', 'plus']);
+  if (puedeValidar()) n.push(['bandeja', 'Bandeja de validaciones', 'phone']);
+  n.push(['historial', 'Historial', 'clock'], ['reportes', 'Reportes', 'chart']);
+  if (r === 'admin') n.push(['usuarios', 'Administración de usuarios', 'users']);
+  n.push(['guia', 'Guía de uso', 'book']);
+  return n;
+}
+function bandejaCount(){
+  return visibleProcesos().filter(p => ['pendiente', 'en_proceso', 'segundo_intento'].includes(p.estatus)).length;
+}
+function shellHTML(){
+  const m = me();
+  const base = S.mode === 'live' ? D.usuarios[S.uid] : D.usuarios['demo-admin'];
+  const sim = S.mode === 'demo' && base && base.rol === 'admin';
+  const navs = navItems().map(([k, l, i]) => `<button class="nav ${S.view === k || (k === 'expedientes' && ['cliente', 'proceso'].includes(S.view)) ? 'on' : ''}" data-a="go" data-v="${k}">${ico(i)}<span>${l}</span>${k === 'bandeja' && bandejaCount() ? `<span class="count">${bandejaCount()}</span>` : ''}</button>`).join('');
+  const simSel = sim ? `<label for="simSel">Probar como otro perfil</label><select id="simSel" data-a-change="sim"><option value="">— Mi perfil (Administrador) —</option>${all('usuarios').filter(u => u.id !== base.id && u.activo !== false).map(u => `<option value="${esc(u.id)}" ${S.simUid === u.id ? 'selected' : ''}>${esc(u.nombre)} · ${esc(ROLES[u.rol] || u.rol)}</option>`).join('')}</select>` : '';
+  return `<div class="app">
+  <aside class="rail ${S.navOpen ? 'open' : ''}" aria-label="Menú principal">
+    <div class="brand"><div class="brand-mark">BC</div><div><b>BINCO</b><small>Validación de referencias</small></div></div>
+    ${navs}
+    <div class="rail-foot"><div>Sesión: <b>${esc(m.nombre)}</b><br>${esc(ROLES[m.rol] || '')}${S.simUid ? ' · <b>simulado</b>' : ''}</div>${simSel}${S.mode === 'live' ? '<div class="row"><button class="btn sm" data-a="cambiarPass">Cambiar contraseña</button><button class="btn sm" data-a="logout">Cerrar sesión</button></div>' : ''}</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn sm menu-btn" data-a="toggleNav" aria-label="Abrir menú">${ico('menu')}</button>
+      <form class="search" data-form="buscar" role="search"><label for="q" class="muted" hidden>Buscar</label>${ico('search')}<input id="q" type="search" placeholder="Buscar por nombre, teléfono o folio" value="${esc(S.p.q || '')}" autocomplete="off"></form>
+      ${S.mode === 'live' ? '<span class="mode live">Conectado</span>' : '<span class="mode demo">Modo demostración · sin guardar</span>'}
+    </header>
+    <main class="content" id="content">${S.mode === 'demo' ? `<div class="warnbox"><b>Modo demostración.</b> Falta configurar la conexión a Supabase en config.js. Los datos son ficticios y los cambios se pierden al recargar.</div>` : ''}${viewHTML()}</main>
+  </div>
+</div>${S.modal ? modalHTML() : ''}`;
+}
+function viewHTML(){
+  try {
+    switch (S.view){
+      case 'dashboard': return vDashboard();
+      case 'expedientes': return vExpedientes();
+      case 'cliente': return vCliente();
+      case 'proceso': return vProceso();
+      case 'nuevo': return vNuevo();
+      case 'bandeja': return vBandeja();
+      case 'historial': return vHistorial();
+      case 'reportes': return vReportes();
+      case 'usuarios': return isAdmin() ? vUsuarios() : '';
+      case 'buscar': return vBuscar();
+      case 'guia': return vGuia();
+    }
+  } catch (e) { console.error(e); return `<div class="badbox">Error al mostrar esta sección: ${esc(e.message)}</div>`; }
+  return '';
+}
+
+/* ========================= DASHBOARD ========================= */
+function vDashboard(){
+  const f = S.f.dash || {};
+  const procs = applyFiltros(visibleProcesos(), f);
+  const pids = new Set(procs.map(p => p.id));
+  const refs = all('referencias').filter(r => pids.has(r.procesoId));
+  const ints = all('intentos').filter(i => pids.has(i.procesoId) && i.estado === 'cerrado');
+  const hoy = todayKey();
+  const cnt = s => procs.filter(p => p.estatus === s).length;
+  const clientesN = new Set(procs.map(p => p.clienteId)).size;
+  const concl = procs.filter(p => p.concluidoEn && p.enviadoEn);
+  const prom = concl.length ? concl.reduce((s, p) => s + (new Date(p.concluidoEn) - new Date(p.enviadoEn)), 0) / concl.length : NaN;
+  const k = (n, l, go, alert) => `<button class="kpi ${alert && n ? 'alert' : ''}" data-a="kpi" data-go="${go}"><span class="n">${n}</span><span class="l">${l}</span></button>`;
+  const kpis = [
+    k(clientesN, 'Expedientes registrados', 'expedientes'),
+    k(cnt('pendiente'), 'Pendientes de validación', 'estatus:pendiente'),
+    k(cnt('en_proceso') + cnt('segundo_intento'), 'En proceso', 'estatus:en_proceso'),
+    k(cnt('completada') + cnt('parcial'), 'Completados', 'estatus:completada'),
+    k(refs.filter(r => ['pendiente', 'segundo_intento', 'no_contesto'].includes(r.estatus) && !['borrador', 'cancelado'].includes((D.procesos[r.procesoId] || {}).estatus)).length, 'Referencias pendientes de llamada', 'bandeja'),
+    k(ints.filter(i => dayKey(i.fechaHora) === hoy).length, 'Llamadas realizadas hoy', 'historial'),
+    k(ints.filter(i => !i.contactado).length, 'Llamadas sin respuesta', 'bandeja:no_contesto', true),
+    k(cnt('aclaracion'), 'Pendientes de aclaración', 'estatus:aclaracion', true),
+    `<div class="kpi" style="cursor:default"><span class="n">${fmtDur(prom)}</span><span class="l">Tiempo promedio de validación</span></div>`
+  ].join('');
+  const tot = procs.length || 1;
+  const bars = Object.entries(PEST).map(([s, v]) => { const n = cnt(s); return `<div class="barrow"><span>${esc(v[0])}</span><div class="track"><div class="fill" style="width:${(n / tot * 100).toFixed(1)}%"></div></div><span class="num mono">${n}</span></div>`; }).join('');
+  const atencion = procs.filter(p => ['aclaracion', 'segundo_intento'].includes(p.estatus) || (p.estatus === 'pendiente' && !p.validadorId)).sort((a, b) => (a.enviadoEn || '').localeCompare(b.enviadoEn || '')).slice(0, 8);
+  const feed = all('bitacora').filter(b => !b.procesoId || pids.has(b.procesoId)).sort((a, b) => b.en.localeCompare(a.en)).slice(0, 9);
+  return `<div class="head"><div><div class="eyebrow">Panel de seguimiento</div><h1>Hola, ${esc(me().nombre.split(' ')[0])}</h1><p>${rol() === 'asesor' ? 'Estos son tus expedientes y el avance de sus validaciones.' : 'Resumen de expedientes y llamadas de validación.'}</p></div>
+    <div class="row">${puedeCapturar() ? `<button class="btn pri" data-a="nuevoExp">${ico('plus')}Nuevo expediente</button>` : ''}${puedeValidar() ? `<button class="btn" data-a="go" data-v="bandeja">${ico('phone')}Ir a la bandeja</button>` : ''}</div></div>
+  ${all('procesos').length === 0 ? emptyDBHTML() : ''}
+  ${filtrosHTML('dash', ['desde', 'hasta', 'canal', 'asesor', 'validador'])}
+  <div class="kpis">${kpis}</div>
+  <div class="split">
+    <div class="panel"><div class="panel-h"><h2>Requieren atención</h2><span class="muted" style="font-size:12px">Aclaraciones, segundos intentos y nuevos sin asignar</span></div>
+      ${atencion.length ? `<div class="tbl-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Estatus</th><th>Enviado</th></tr></thead><tbody>${atencion.map(p => `<tr class="click" data-a="openProc" data-id="${p.id}"><td class="mono">${esc(p.folio)}</td><td>${esc(cliente(p.clienteId).nombre)}</td><td>${pill(PEST, p.estatus)}</td><td>${fmtD(p.enviadoEn)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nada pendiente por atender.</div>'}
+    </div>
+    <div class="panel"><div class="panel-h"><h2>Expedientes por estatus</h2></div><div class="bars">${bars}</div></div>
+  </div>
+  <div class="panel"><div class="panel-h"><h2>Actividad reciente</h2><button class="btn sm" data-a="go" data-v="historial">Consultar historial</button></div>
+    <div class="feed">${feed.map(b => `<div class="feed-i"><span class="dot"></span><span><b>${esc(uname(b.usuarioId))}</b> · ${esc(b.accion)}${b.procesoId && D.procesos[b.procesoId] ? ` · <span class="mono">${esc(D.procesos[b.procesoId].folio)}</span>` : ''}</span><time>${fmtDT(b.en)}</time></div>`).join('') || '<div class="empty">Sin actividad.</div>'}</div></div>`;
+}
+function emptyDBHTML(){
+  return `<div class="infobox"><b>Todavía no hay expedientes.</b> ${puedeCapturar() ? 'Crea el primero con “Nuevo expediente”.' : ''} </div>`;
+}
+
+/* ========================= EXPEDIENTES ========================= */
+function vExpedientes(){
+  const procs = applyFiltros(visibleProcesos(), S.f.exp);
+  const byCli = {};
+  procs.forEach(p => { (byCli[p.clienteId] = byCli[p.clienteId] || []).push(p); });
+  const rows = Object.entries(byCli).map(([cid, ps]) => { ps.sort((a, b) => (b.creadoEn || '').localeCompare(a.creadoEn || '')); return {c: cliente(cid), cid, ps, last: ps[0]}; })
+    .sort((a, b) => (b.last.creadoEn || '').localeCompare(a.last.creadoEn || ''));
+  return `<div class="head"><div><div class="eyebrow">Expediente único por cliente</div><h1>Expedientes</h1><p>${rows.length} cliente${rows.length === 1 ? '' : 's'} · ${procs.length} proceso${procs.length === 1 ? '' : 's'} de validación</p></div>
+    <div class="row">${puedeCapturar() ? `<button class="btn pri" data-a="nuevoExp">${ico('plus')}Nuevo expediente</button>` : ''}</div></div>
+  ${filtrosHTML('exp', ['nombre', 'tel', 'canal', 'estatus', 'asesor', 'validador', 'tipoRef', 'desde', 'hasta'])}
+  <div class="tbl-wrap"><table><thead><tr><th>Expediente</th><th>Cliente</th><th>Teléfono</th><th>Canal</th><th>Asesor</th><th class="num">Validaciones</th><th>Último estatus</th><th>Última solicitud</th></tr></thead><tbody>
+  ${rows.map(r => `<tr class="click" data-a="openCli" data-id="${r.cid}"><td class="mono">${esc(r.c.folio || '')}</td><td><b>${esc(r.c.nombre)}</b>${r.c.demo ? ' <span class="chip">Ficticio</span>' : ''}</td><td class="mono">${maskTel(r.c.telefono)}</td><td>${esc(r.last.canal)}</td><td>${esc(uname(r.last.asesorId))}</td><td class="num">${r.ps.length}</td><td>${pill(PEST, r.last.estatus)}</td><td>${fmtD(r.last.fechaSolicitud)}</td></tr>`).join('') || `<tr><td colspan="8" class="empty">No hay expedientes con estos filtros.</td></tr>`}
+  </tbody></table></div>`;
+}
+
+/* ========================= CLIENTE (expediente único) ========================= */
+function vCliente(){
+  const c = D.clientes[S.p.cid];
+  if (!c) return '<div class="empty">Expediente no encontrado.</div>';
+  const ps = procesosDe(c.id).filter(p => puedeVerProceso(p));
+  if (!ps.length && !verTodo()) return '<div class="badbox">No tienes acceso a este expediente.</div>';
+  const full = ps.some(p => puedeVerTelCompleto(p));
+  // referencias usadas históricamente (agrupadas por teléfono)
+  const hist = {};
+  ps.forEach(p => refsDe(p.id).forEach(r => {
+    const k = digits(r.telefono) || r.id;
+    const h = hist[k] = hist[k] || {nombre:r.nombre, tel:r.telefono, tipos:new Set(), usos:[], };
+    h.tipos.add(TIPO_LABEL[r.tipo]); h.usos.push({p, r});
+  }));
+  const histRows = Object.values(hist).map(h => { h.usos.sort((a, b) => (b.p.creadoEn || '').localeCompare(a.p.creadoEn || '')); return h; });
+  const procCards = ps.map(p => {
+    const refs = refsDe(p.id);
+    return `<div class="proc"><div class="proc-h"><div class="row"><span class="mono"><b>${esc(p.folio)}</b></span>${pill(PEST, p.estatus)}<span class="chip">${esc(p.tipoSolicitud || 'Nueva')}</span></div>
+      <div class="row"><button class="btn sm" data-a="formato" data-id="${p.id}">${ico('dl')}Formato de referencias</button><button class="btn sm pri" data-a="openProc" data-id="${p.id}">Abrir validación</button></div></div>
+      <div class="proc-b"><div class="meta">
+        <div><span class="k">Fecha de solicitud</span><span class="v">${fmtD(p.fechaSolicitud)}</span></div>
+        <div><span class="k">Canal</span><span class="v">${esc(p.canal)}</span></div>
+        <div><span class="k">Asesor</span><span class="v">${esc(uname(p.asesorId))}</span></div>
+        <div><span class="k">Responsable de validación</span><span class="v">${esc(p.validadorId ? uname(p.validadorId) : 'Sin asignar')}</span></div>
+        <div><span class="k">Fecha de conclusión</span><span class="v">${fmtDT(p.concluidoEn)}</span></div>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>Referencia</th><th>Nombre</th><th>Teléfono</th><th class="num">Intentos</th><th>Estatus</th></tr></thead><tbody>
+        ${refs.map(r => `<tr><td>${esc(TIPO_LABEL[r.tipo])}${r.subtipo ? '<br><span class="muted" style="font-size:12px">' + esc(r.subtipo) + '</span>' : ''}</td><td>${esc(r.nombre)}${r.empresa ? '<br><span class="muted" style="font-size:12px">' + esc(r.empresa) + '</span>' : ''}</td><td class="mono">${puedeVerTelCompleto(p) ? fmtTel(r.telefono) : maskTel(r.telefono)}</td><td class="num">${intentosDe(r.id).filter(i => i.estado === 'cerrado').length}</td><td>${pill(REST, r.estatus)}</td></tr>`).join('')}
+      </tbody></table></div></div></div>`;
+  }).join('');
+  return `<div><button class="btn sm ghost" data-a="go" data-v="expedientes">← Expedientes</button></div>
+  <div class="head"><div><div class="eyebrow">Expediente <span class="mono">${esc(c.folio || '')}</span></div><h1>${esc(c.nombre)}</h1>
+    <p><span class="mono">${full ? fmtTel(c.telefono) : maskTel(c.telefono)}</span> · Alta ${fmtD(c.creadoEn)} por ${esc(uname(c.creadoPor))}${c.demo ? ' · <span class="chip">Ficticio</span>' : ''}</p></div>
+    <div class="row">${puedeCapturar() ? `<button class="btn pri" data-a="renovacion" data-id="${c.id}">${ico('plus')}Nueva validación (renovación)</button>` : ''}<button class="btn" data-a="pdfCliente" data-id="${c.id}">${ico('dl')}Exportar PDF</button></div></div>
+  <div class="panel"><div class="panel-h"><h2>Procesos de validación</h2><span class="muted" style="font-size:12px">Cada solicitud de crédito genera un proceso. Los anteriores se conservan sin cambios.</span></div><div class="grid">${procCards || '<div class="empty">Sin procesos visibles.</div>'}</div></div>
+  <div class="panel"><div class="panel-h"><h2>Referencias utilizadas anteriormente</h2></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th class="num">Veces usada</th><th>Último resultado</th><th>Último proceso</th></tr></thead><tbody>
+    ${histRows.map(h => { const u = h.usos[0]; return `<tr><td>${esc(h.nombre)}</td><td class="mono">${full ? fmtTel(h.tel) : maskTel(h.tel)}</td><td>${esc([...h.tipos].join(', '))}</td><td class="num">${h.usos.length}</td><td>${pill(REST, u.r.estatus)}</td><td class="mono">${esc(u.p.folio)} · ${fmtD(u.p.fechaSolicitud)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Sin referencias.</td></tr>'}
+    </tbody></table></div></div>
+  <div class="panel"><div class="panel-h"><h2>Historial del expediente</h2></div>${bitacoraTabla(all('bitacora').filter(b => b.clienteId === c.id || ps.some(p => p.id === b.procesoId)), 40)}</div>`;
+}
+
+function bitacoraTabla(list, max){
+  list = list.sort((a, b) => b.en.localeCompare(a.en));
+  const shown = max ? list.slice(0, max) : list;
+  return `<div class="tbl-wrap"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Expediente</th><th>Detalle</th><th>Motivo</th></tr></thead><tbody>
+  ${shown.map(b => `<tr><td class="mono" style="white-space:nowrap">${fmtDT(b.en)}</td><td>${esc(uname(b.usuarioId))}${b.realId ? `<br><span class="muted" style="font-size:11.5px">simulado por ${esc(uname(b.realId))}</span>` : ''}</td><td>${esc(b.accion)}</td><td class="mono">${esc(D.procesos[b.procesoId] ? D.procesos[b.procesoId].folio : (D.clientes[b.clienteId] || {}).folio || '')}</td><td>${esc(b.detalle)}${b.cambios ? `<div class="muted" style="font-size:12px">${b.cambios.map(c => esc(c.campo) + ': “' + esc(c.antes) + '” → “' + esc(c.despues) + '”').join('<br>')}</div>` : ''}</td><td>${esc(b.motivo)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Sin movimientos.</td></tr>'}
+  </tbody></table></div>${max && list.length > max ? `<p class="muted" style="font-size:12px">Mostrando ${max} de ${list.length}. El historial completo está en la sección Historial.</p>` : ''}`;
+}
+
+/* ========================= PROCESO (vista de trabajo) ========================= */
+function vProceso(){
+  const p = D.procesos[S.p.pid];
+  if (!p) return '<div class="empty">Proceso no encontrado.</div>';
+  if (!puedeVerProceso(p)) return '<div class="badbox">No tienes acceso a este expediente.</div>';
+  const c = cliente(p.clienteId);
+  const refs = refsDe(p.id);
+  if (!S.p.refId || !refs.some(r => r.id === S.p.refId)) S.p.refId = refs[0] && refs[0].id;
+  const ref = D.referencias[S.p.refId];
+  const esAsesorDueño = p.asesorId === me().id;
+  const editable = (puedeCapturar() && (esAsesorDueño || verTodo())) && ['borrador', 'aclaracion', 'pendiente'].includes(p.estatus);
+  const validable = puedeValidar() && ['pendiente', 'en_proceso', 'segundo_intento'].includes(p.estatus);
+  const acts = [];
+  if (editable) acts.push(`<button class="btn" data-a="editar" data-id="${p.id}">Editar captura</button>`);
+  if (p.estatus === 'borrador' && editable) acts.push(`<button class="btn pri" data-a="enviarDesdeProc" data-id="${p.id}">Enviar a validación</button>`);
+  if (p.estatus === 'aclaracion' && editable) acts.push(`<button class="btn pri" data-a="responderAcl" data-id="${p.id}">Responder aclaración y reenviar</button>`);
+  if (validable && p.validadorId !== me().id) acts.push(`<button class="btn" data-a="tomar" data-id="${p.id}">${p.validadorId ? 'Reasignarme' : 'Asignarme este expediente'}</button>`);
+  if (validable) acts.push(`<button class="btn warn" data-a="pedirAcl" data-id="${p.id}">Solicitar aclaración</button>`);
+  if (validable) acts.push(`<button class="btn pri" data-a="finalizar" data-id="${p.id}" ${listoParaFinalizar(p) ? '' : 'disabled title="Todas las referencias deben estar validadas o marcadas como no localizables"'}>Finalizar validación</button>`);
+  if (!CERRADOS.includes(p.estatus) && (verTodo() || (esAsesorDueño && ['borrador', 'pendiente'].includes(p.estatus)))) acts.push(`<button class="btn bad" data-a="cancelar" data-id="${p.id}">Cancelar</button>`);
+  acts.push(`<button class="btn" data-a="formato" data-id="${p.id}">${ico('dl')}Descargar formato de referencias</button>`);
+  acts.push(`<button class="btn" data-a="pdfProc" data-id="${p.id}">${ico('dl')}PDF con historial</button>`);
+  const full = puedeVerTelCompleto(p);
+  return `<div><button class="btn sm ghost" data-a="openCli" data-id="${c.id}">← Expediente de ${esc(c.nombre)}</button></div>
+  <div class="head"><div><div class="eyebrow">Proceso de validación <span class="mono">${esc(p.folio)}</span> · ${esc(p.tipoSolicitud || 'Nueva')}</div><h1>${esc(c.nombre)}</h1>
+    <div class="row" style="margin-top:6px">${pill(PEST, p.estatus)}<span class="muted">Cliente: <span class="mono">${full ? fmtTel(c.telefono) : maskTel(c.telefono)}</span></span></div></div>
+    <div class="row">${acts.join('')}</div></div>
+  ${p.estatus === 'aclaracion' && p.aclaracion ? `<div class="warnbox"><b>Aclaración solicitada por ${esc(uname(p.aclaracion.por))}</b> · ${fmtDT(p.aclaracion.en)}<br>${esc(p.aclaracion.texto)}</div>` : ''}
+  ${p.aclaracion && p.aclaracion.respuesta && p.estatus !== 'aclaracion' ? `<div class="infobox"><b>Última aclaración:</b> ${esc(p.aclaracion.texto)}<br><b>Respuesta del asesor:</b> ${esc(p.aclaracion.respuesta)}</div>` : ''}
+  ${p.estatus === 'cancelado' ? `<div class="badbox"><b>Cancelado</b> el ${fmtDT(p.canceladoEn)} por ${esc(uname(p.canceladoPor))}. Motivo: ${esc(p.motivoCancelacion)}</div>` : ''}
+  <div class="panel"><div class="meta">
+    <div><span class="k">Canal</span><span class="v">${esc(p.canal)}</span></div>
+    <div><span class="k">Fecha de solicitud</span><span class="v">${fmtD(p.fechaSolicitud)}</span></div>
+    <div><span class="k">Asesor responsable</span><span class="v">${esc(uname(p.asesorId))}</span></div>
+    <div><span class="k">Responsable de validación</span><span class="v">${esc(p.validadorId ? uname(p.validadorId) : 'Sin asignar')}</span></div>
+    <div><span class="k">Enviado a validación</span><span class="v">${fmtDT(p.enviadoEn)}</span></div>
+    <div><span class="k">Fecha de conclusión</span><span class="v">${fmtDT(p.concluidoEn)}</span></div>
+  </div></div>
+  <div class="work">
+    <div class="reflist">${refs.map(r => { const n = intentosDe(r.id).filter(i => i.estado === 'cerrado').length; const ab = intentosDe(r.id).find(i => i.estado === 'abierto');
+      return `<button class="refitem ${r.id === S.p.refId ? 'on' : ''}" data-a="selRef" data-id="${r.id}"><div class="top"><span class="reftype">${esc(TIPO_LABEL[r.tipo])}${r.tipo === 'personal' ? ' ' + r.orden : ''}</span>${pill(REST, r.estatus)}</div><b>${esc(r.nombre || '(sin nombre)')}</b><span class="muted mono" style="font-size:12px">${full ? fmtTel(r.telefono) : maskTel(r.telefono)} · ${n} intento${n === 1 ? '' : 's'}${ab ? ' · llamada abierta' : ''}</span></button>`; }).join('')}</div>
+    <div>${ref ? refDetalleHTML(p, ref, validable, full) : '<div class="empty">Sin referencias.</div>'}</div>
+  </div>
+  <div class="panel"><div class="panel-h"><h2>Historial de este proceso</h2></div>${bitacoraTabla(all('bitacora').filter(b => b.procesoId === p.id), 25)}</div>`;
+}
+
+function respuestasHTML(i, ref){
+  const det = i.respuestasDetalle || CATALOGO[ref.tipo].map(q => ({qid:q.id, pregunta:qLabel(q), respuesta:(i.respuestas || {})[q.id], detalle:(i.respuestas || {})[q.id + '_det']}));
+  const rows = det.filter(d => d.respuesta || d.detalle);
+  if (!rows.length) return '';
+  return `<div class="qa">${rows.map(d => `<span class="q">${esc(d.pregunta)}</span><span class="a">${esc(d.respuesta || '—')}${d.detalle ? ` <span class="muted">· ${esc(d.detalle)}</span>` : ''}</span>`).join('')}</div>`;
+}
+function refDetalleHTML(p, ref, validable, full){
+  const ints = intentosDe(ref.id);
+  const abierto = ints.find(i => i.estado === 'abierto');
+  const cerrados = ints.filter(i => i.estado === 'cerrado');
+  const mioAbierto = abierto && abierto.validadorId === me().id;
+  let accion = '';
+  if (validable && ref.estatus !== 'validada'){
+    if (!abierto) accion = `<button class="btn pri" data-a="iniciarLlamada" data-id="${ref.id}">${ico('phone')}Iniciar llamada (intento ${cerrados.length + 1})</button>`;
+    else if (!mioAbierto) accion = `<div class="infobox">Llamada en curso registrada por ${esc(uname(abierto.validadorId))} desde ${fmtDT(abierto.fechaHora)}.</div>`;
+  }
+  return `<div class="panel" style="display:flex;flex-direction:column;gap:14px">
+    <div class="refcard-h"><div><div class="reftype">${esc(TIPO_LABEL[ref.tipo])}${ref.subtipo ? ' · ' + esc(ref.subtipo) : ''}</div><h2 style="font-size:18px">${esc(ref.nombre || '(sin nombre)')}</h2></div>${pill(REST, ref.estatus)}</div>
+    <div class="row"><span class="tel">${full ? fmtTel(ref.telefono) : maskTel(ref.telefono)}</span>${full ? `<button class="btn sm" data-a="copiar" data-t="${esc(digits(ref.telefono))}">${ico('copy')}Copiar</button>` : ''}</div>
+    ${ref.empresa ? `<div class="meta"><div><span class="k">Empresa</span><span class="v">${esc(ref.empresa)}</span></div></div>` : ''}
+    ${ref.programadoPara && ref.estatus === 'segundo_intento' ? `<div class="warnbox">Segundo intento programado para <b>${fmtDT(ref.programadoPara)}</b></div>` : ''}
+    ${ref.estatus === 'validada' ? `<div class="infobox">Validada el ${fmtDT(ref.validadaEn)} por ${esc(uname(ref.validadaPor))}. Las respuestas registradas ya no pueden modificarse.</div>` : ''}
+    ${accion}
+    ${mioAbierto ? callFormHTML(ref, abierto) : ''}
+    <div><h3 style="margin-bottom:8px">Historial de intentos (${cerrados.length})</h3>
+    <div class="timeline">${cerrados.slice().reverse().map(i => `<div class="att"><div class="att-h"><b>Intento ${i.numero}</b><span class="mono">${fmtDT(i.fechaHora)}</span><span>${esc(uname(i.validadorId))}</span><span class="pill ${i.contactado ? 't-ok' : 't-warn'}">${esc(i.resultado)}</span>${i.marcoValidada ? '<span class="chip">Marcó como validada</span>' : ''}${i.accionSiguiente ? `<span class="chip">${esc(i.accionSiguiente)}</span>` : ''}</div>
+      <div class="att-b">${respuestasHTML(i, ref)}${i.comentarios ? `<div><span class="muted" style="font-size:12px">Comentarios</span><div>${esc(i.comentarios)}</div></div>` : ''}${!i.contactado && !i.comentarios ? '<span class="muted">Sin contacto.</span>' : ''}</div></div>`).join('') || '<div class="muted">Aún no hay intentos registrados.</div>'}</div></div>
+  </div>`;
+}
+function callFormHTML(ref, i){
+  const R = i.respuestas || {};
+  const contacto = i.resultado === 'Contestó';
+  const qs = CATALOGO[ref.tipo].map(q => `<div class="qitem"><div class="ql">${esc(qLabel(q))}${q.porConfirmar && !(D.config.preguntas && D.config.preguntas.confirmadas && D.config.preguntas.confirmadas[q.id]) ? '<span class="chip amber">Pregunta por confirmar</span>' : ''}${q.duda ? `<span class="chip amber" title="${esc(q.duda)}">Repetida en el formato</span>` : ''}</div>
+    ${q.tipo === 'texto' ? `<div class="fld"><textarea id="ans-${q.id}" data-ans="${q.id}" rows="2">${esc(R[q.id] || '')}</textarea></div>`
+      : `<div class="opts" role="radiogroup" aria-label="${esc(qLabel(q))}">${q.ops.map(o => `<button type="button" class="opt ${R[q.id] === o ? 'on' : ''}" role="radio" aria-checked="${R[q.id] === o}" data-a="ans" data-q="${q.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`}
+    ${q.detalle ? `<div class="fld"><label for="ans-${q.id}_det">${esc(q.detalle)}</label><input id="ans-${q.id}_det" data-ans="${q.id}_det" value="${esc(R[q.id + '_det'] || '')}"></div>` : ''}</div>`).join('');
+  return `<div class="callform">
+    <div class="refcard-h"><h3>Intento ${i.numero} · en curso</h3><span class="muted mono" style="font-size:12px">Iniciado ${fmtDT(i.fechaHora)}</span></div>
+    <div class="form2">
+      <div class="fld"><label for="att-fecha">Fecha y hora del intento</label><input id="att-fecha" type="datetime-local" data-att="fechaHora" value="${esc(toLocalInput(i.fechaHora))}"></div>
+      <div class="fld"><label for="att-res">Resultado de la llamada <span class="req">*</span></label><select id="att-res" data-att="resultado" data-rerender="1"><option value="">Selecciona…</option>${RESULTADOS.map(r => `<option ${i.resultado === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
+    </div>
+    ${i.resultado ? (contacto ? `<div><div class="eyebrow" style="margin-bottom:4px">Preguntas del formato · ${esc(TIPO_LABEL[ref.tipo])}</div>${qs}</div>`
+      : `<div class="fld"><label for="att-sig">¿Qué sigue con esta referencia?</label><select id="att-sig" data-att="accionSiguiente" data-rerender="1"><option value="">Marcar como “No contestó”</option><option ${i.accionSiguiente === 'Programar segundo intento' ? 'selected' : ''}>Programar segundo intento</option><option ${i.accionSiguiente === 'Marcar como no localizable' ? 'selected' : ''}>Marcar como no localizable</option></select></div>
+         ${i.accionSiguiente === 'Programar segundo intento' ? `<div class="fld"><label for="att-prog">Volver a llamar el</label><input id="att-prog" type="datetime-local" data-att="programadoPara" value="${esc(toLocalInput(i.programadoPara))}"></div>` : ''}`) : ''}
+    <div class="fld"><label for="att-com">Comentarios y observaciones</label><textarea id="att-com" data-att="comentarios" rows="3">${esc(i.comentarios || '')}</textarea></div>
+    ${contacto ? `<label class="chk"><input type="checkbox" id="att-val" data-att-check="marcoValidada" ${i.marcoValidada ? 'checked' : ''}> Referencia validada: terminé el proceso con esta referencia</label>` : ''}
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-a="guardarResp" data-id="${i.id}">Guardar respuestas</button><button class="btn pri" data-a="registrarIntento" data-id="${i.id}">Registrar intento</button></div>
+    <p class="muted" style="font-size:12px;margin:0">Las respuestas se guardan mientras capturas. Al registrar el intento queda cerrado y ya no se puede modificar.</p>
+  </div>`;
+}
+function toLocalInput(iso){ if (!iso) return ''; const d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2) + 'T' + pad(d.getHours(), 2) + ':' + pad(d.getMinutes(), 2); }
+
+/* ========================= NUEVA CAPTURA (asistente por pasos) ========================= */
+const PASOS = ['Datos del cliente', 'Referencias personales', 'Referencias laborales', 'Referencia adicional', 'Revisar y enviar'];
+function draftVacio(){
+  return {pid:null, clienteId:null, cliente:{nombre:'', telefono:''}, canal:'', fechaSolicitud:todayKey(), tipoSolicitud:'Nueva', asesorId: rol() === 'asesor' ? me().id : '',
+    personales:[1, 2, 3].map(() => ({id:null, nombre:'', telefono:''})), laborales:[], adicional:{activo:false, id:null, subtipo:'REFERENCIA ADICIONAL', nombre:'', telefono:''}, step:0, errores:{}};
+}
+function draftDesdeProceso(p, copiarRefs, comoNuevo){
+  const c = cliente(p.clienteId);
+  const refs = refsDe(p.id);
+  const keep = r => comoNuevo ? {id:null, origenRefId:r.id} : {id:r.id};
+  const d = draftVacio();
+  Object.assign(d, {pid: comoNuevo ? null : p.id, clienteId: p.clienteId, cliente:{nombre:c.nombre, telefono:c.telefono}, canal: comoNuevo ? '' : p.canal,
+    fechaSolicitud: comoNuevo ? todayKey() : p.fechaSolicitud, tipoSolicitud: comoNuevo ? 'Renovación' : (p.tipoSolicitud || 'Nueva'), asesorId: comoNuevo ? (rol() === 'asesor' ? me().id : p.asesorId) : p.asesorId});
+  if (copiarRefs || !comoNuevo){
+    const per = refs.filter(r => r.tipo === 'personal');
+    d.personales = [0, 1, 2].map(k => per[k] ? Object.assign(keep(per[k]), {nombre:per[k].nombre, telefono:per[k].telefono}) : {id:null, nombre:'', telefono:''});
+    d.laborales = refs.filter(r => r.tipo === 'laboral').map(r => Object.assign(keep(r), {nombre:r.nombre, telefono:r.telefono, empresa:r.empresa || ''}));
+    const ad = refs.find(r => r.tipo === 'adicional');
+    if (ad) d.adicional = Object.assign(keep(ad), {activo:true, subtipo:ad.subtipo, nombre:ad.nombre, telefono:ad.telefono});
+  }
+  return d;
+}
+function vNuevo(){
+  if (!puedeCapturar()) return '<div class="badbox">Tu perfil no permite capturar expedientes.</div>';
+  const d = S.draft || (S.draft = draftVacio());
+  const E = d.errores || {};
+  const steps = PASOS.map((s, k) => `<button class="step ${k < d.step ? 'done' : ''} ${k === d.step ? 'on' : ''}" data-a="paso" data-k="${k}"><div class="bar"></div><span>${k + 1}. ${s}</span></button>`).join('');
+  const f = (path, lbl, opts) => { opts = opts || {}; const v = getPath(d, path) || ''; const idp = 'd-' + path.replace(/\./g, '-');
+    return `<div class="fld ${E[path] ? 'err' : ''}"><label for="${idp}">${lbl}${opts.req ? ' <span class="req">*</span>' : ''}</label>${opts.sel ? `<select id="${idp}" data-bind="${path}" ${opts.rer ? 'data-rerender="1"' : ''}><option value="">Selecciona…</option>${opts.sel.map(o => `<option ${v === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input id="${idp}" data-bind="${path}" type="${opts.type || 'text'}" value="${esc(v)}" ${opts.type === 'tel' ? 'inputmode="numeric" maxlength="14" placeholder="10 dígitos"' : ''}>`}${E[path] ? `<span class="hint" style="color:var(--bad)">${esc(E[path])}</span>` : (opts.hint ? `<span class="hint">${opts.hint}</span>` : '')}</div>`; };
+  let body = '';
+  if (d.step === 0){
+    const asesores = all('usuarios').filter(u => u.rol === 'asesor' && u.activo !== false);
+    body = `<div class="form2">${f('cliente.nombre', 'Nombre completo del cliente', {req:1})}${f('cliente.telefono', 'Teléfono del cliente', {req:1, type:'tel'})}
+      ${f('canal', 'Canal', {req:1, sel:CANALES})}${f('fechaSolicitud', 'Fecha de solicitud', {req:1, type:'date'})}
+      ${rol() === 'asesor' ? `<div class="fld"><label>Asesor responsable</label><input value="${esc(me().nombre)}" disabled></div>` : `<div class="fld ${E.asesorId ? 'err' : ''}"><label for="d-asesor">Asesor responsable <span class="req">*</span></label><select id="d-asesor" data-bind="asesorId"><option value="">Selecciona…</option>${asesores.map(u => `<option value="${esc(u.id)}" ${d.asesorId === u.id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select>${E.asesorId ? `<span class="hint" style="color:var(--bad)">${esc(E.asesorId)}</span>` : ''}</div>`}
+      <div class="fld"><label>Tipo de solicitud</label><input value="${esc(d.tipoSolicitud)}" disabled></div></div>
+      ${duplicadosHTML(d)}`;
+  } else if (d.step === 1){
+    body = `<p class="muted" style="margin:0">Captura las tres referencias personales que proporcionó el cliente. El parentesco y demás datos los confirma el área de validación durante la llamada.</p>
+    <div class="grid">${d.personales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia personal ${k + 1}</h3>${r.origenRefId ? '<span class="chip">Copiada de la validación anterior</span>' : ''}</div><div class="form2">${f('personales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('personales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('')}</div>`;
+  } else if (d.step === 2){
+    body = `<p class="muted" style="margin:0">Datos del contacto en el trabajo del cliente (jefe inmediato, Recursos Humanos u otro). Puedes agregar hasta dos.</p>
+    <div class="grid">${d.laborales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia laboral ${k + 1}</h3><button class="btn sm ghost" data-a="quitarLab" data-k="${k}">Quitar</button></div><div class="form2">${f('laborales.' + k + '.empresa', 'Empresa donde trabaja el cliente', {req:1})}${f('laborales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('laborales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('') || '<div class="infobox">Sin referencias laborales capturadas.</div>'}</div>
+    ${d.laborales.length < 2 ? `<div><button class="btn" data-a="agregarLab">${ico('plus')}Agregar referencia laboral</button></div>` : ''}`;
+  } else if (d.step === 3){
+    const a = d.adicional;
+    body = `<label class="chk"><input type="checkbox" id="d-adic" data-bind-check="adicional.activo" ${a.activo ? 'checked' : ''}> Este cliente tiene referencia adicional</label>
+    ${a.activo ? `<div class="refcard"><div class="form2">${f('adicional.subtipo', 'Tipo de referencia adicional', {req:1, sel:ADIC_SUBTIPOS})}${f('adicional.nombre', 'Nombre de la referencia', {req:1})}${f('adicional.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(a.telefono, d)}</div>` : '<p class="muted" style="margin:0">Opcional. Úsala cuando aplique: propietario del inmueble o referencia de ingresos adicionales.</p>'}`;
+  } else {
+    const line = (l, v) => `<div><span class="k">${l}</span><span class="v">${esc(v || '—')}</span></div>`;
+    body = `<div class="refcard"><h3>Cliente</h3><div class="meta">${line('Nombre', d.cliente.nombre)}${line('Teléfono', fmtTel(d.cliente.telefono))}${line('Canal', d.canal)}${line('Fecha de solicitud', fmtD(d.fechaSolicitud))}${line('Asesor', uname(d.asesorId))}${line('Tipo', d.tipoSolicitud)}</div></div>
+    <div class="refcard"><h3>Referencias</h3><div class="tbl-wrap"><table><thead><tr><th>Tipo</th><th>Nombre</th><th>Teléfono</th></tr></thead><tbody>
+      ${d.personales.map((r, k) => `<tr><td>Personal ${k + 1}</td><td>${esc(r.nombre || '—')}</td><td class="mono">${fmtTel(r.telefono) || '—'}</td></tr>`).join('')}
+      ${d.laborales.map((r, k) => `<tr><td>Laboral ${k + 1}<br><span class="muted" style="font-size:12px">${esc(r.empresa)}</span></td><td>${esc(r.nombre || '—')}</td><td class="mono">${fmtTel(r.telefono) || '—'}</td></tr>`).join('')}
+      ${d.adicional.activo ? `<tr><td>Adicional<br><span class="muted" style="font-size:12px">${esc(d.adicional.subtipo)}</span></td><td>${esc(d.adicional.nombre || '—')}</td><td class="mono">${fmtTel(d.adicional.telefono) || '—'}</td></tr>` : ''}
+    </tbody></table></div></div>
+    ${Object.keys(E).length ? `<div class="badbox">Faltan datos obligatorios. Revisa los pasos marcados: ${esc([...new Set(Object.keys(E).map(k => PASOS[pasoDeCampo(k)]))].join(', '))}.</div>` : ''}
+    ${d.pid && D.procesos[d.pid] && D.procesos[d.pid].estatus !== 'borrador' ? `<div class="fld"><label for="d-motivo">Motivo de la corrección <span class="req">*</span></label><input id="d-motivo" data-bind="motivo" value="${esc(d.motivo || '')}" placeholder="Ej. El cliente corrigió el teléfono de su referencia"></div>` : ''}`;
+  }
+  const edit = d.pid && D.procesos[d.pid];
+  const pEst = edit ? D.procesos[d.pid].estatus : 'borrador';
+  return `<div class="head"><div><div class="eyebrow">${edit ? 'Editar captura · ' + esc(D.procesos[d.pid].folio) : (d.tipoSolicitud === 'Renovación' ? 'Nueva validación para expediente existente' : 'Nuevo expediente')}</div><h1>${esc(PASOS[d.step])}</h1></div>
+    <div class="row"><button class="btn ghost" data-a="descartar">Salir sin guardar</button>${pEst === 'borrador' ? `<button class="btn" data-a="guardarBorrador">Guardar borrador</button>` : ''}</div></div>
+  <div class="steps">${steps}</div>
+  <div class="panel" style="display:flex;flex-direction:column;gap:14px">${body}</div>
+  <div class="row" style="justify-content:space-between"><button class="btn" data-a="paso" data-k="${d.step - 1}" ${d.step === 0 ? 'disabled' : ''}>← Anterior</button>
+    ${d.step < 4 ? `<button class="btn pri" data-a="paso" data-k="${d.step + 1}">Siguiente →</button>`
+      : (pEst === 'borrador' ? `<button class="btn pri" data-a="enviar">Enviar a validación</button>` : `<button class="btn pri" data-a="guardarCorreccion">${pEst === 'aclaracion' ? 'Guardar corrección' : 'Guardar corrección'}</button>`)}</div>`;
+}
+function pasoDeCampo(k){ if (k.startsWith('personales')) return 1; if (k.startsWith('laborales')) return 2; if (k.startsWith('adicional')) return 3; if (k === 'motivo') return 4; return 0; }
+function duplicadosHTML(d){
+  if (d.clienteId) return `<div class="infobox">Este proceso se agregará al expediente existente <b class="mono">${esc(cliente(d.clienteId).folio || '')}</b>.</div>`;
+  const tel = digits(d.cliente.telefono), nom = norm(d.cliente.nombre);
+  if (tel.length < 10 && nom.length < 8) return '';
+  const m = all('clientes').filter(c => (tel.length === 10 && digits(c.telefono) === tel) || (nom.length >= 8 && norm(c.nombre) === nom));
+  if (!m.length) return '';
+  return `<div class="warnbox"><b>Ya existe un expediente con estos datos.</b> Para conservar el historial en un solo lugar, agrega la nueva validación al expediente existente.<div class="row" style="margin-top:8px">${m.map(c => `<button class="btn sm" data-a="usarCliente" data-id="${c.id}">Usar ${esc(c.folio || '')} · ${esc(c.nombre)}</button>`).join('')}</div></div>`;
+}
+function telAvisoHTML(tel, d){
+  const t = digits(tel);
+  if (t.length !== 10) return '';
+  const usos = all('referencias').filter(r => digits(r.telefono) === t && (!d.pid || r.procesoId !== d.pid));
+  const comoCliente = all('clientes').filter(c => digits(c.telefono) === t && c.id !== d.clienteId);
+  const otros = new Set(usos.map(r => r.clienteId).filter(cid => cid !== d.clienteId));
+  if (!otros.size && !comoCliente.length) return '';
+  return `<div class="infobox" style="font-size:12.5px">Dato informativo: este teléfono ya aparece ${otros.size ? `como referencia en ${otros.size} expediente${otros.size > 1 ? 's' : ''} de otros clientes` : ''}${otros.size && comoCliente.length ? ' y ' : ''}${comoCliente.length ? 'como teléfono de otro cliente' : ''}.</div>`;
+}
+function getPath(o, path){ return path.split('.').reduce((a, k) => a == null ? a : a[k], o); }
+function setPath(o, path, v){ const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
+function validarDraft(d){
+  const E = {};
+  const tel = (p, v) => { if (digits(v).length !== 10) E[p] = 'Debe tener 10 dígitos'; };
+  if (!d.cliente.nombre.trim()) E['cliente.nombre'] = 'Obligatorio';
+  tel('cliente.telefono', d.cliente.telefono);
+  if (!d.canal) E.canal = 'Selecciona el canal';
+  if (!d.fechaSolicitud) E.fechaSolicitud = 'Obligatorio';
+  if (!d.asesorId) E.asesorId = 'Selecciona el asesor';
+  d.personales.forEach((r, k) => { if (!r.nombre.trim()) E['personales.' + k + '.nombre'] = 'Obligatorio'; tel('personales.' + k + '.telefono', r.telefono); });
+  d.laborales.forEach((r, k) => { if (!r.nombre.trim()) E['laborales.' + k + '.nombre'] = 'Obligatorio'; if (!(r.empresa || '').trim()) E['laborales.' + k + '.empresa'] = 'Obligatorio'; tel('laborales.' + k + '.telefono', r.telefono); });
+  if (d.adicional.activo){ if (!d.adicional.nombre.trim()) E['adicional.nombre'] = 'Obligatorio'; tel('adicional.telefono', d.adicional.telefono); if (!d.adicional.subtipo) E['adicional.subtipo'] = 'Obligatorio'; }
+  const p = d.pid && D.procesos[d.pid];
+  if (p && p.estatus !== 'borrador' && !(d.motivo || '').trim()) E.motivo = 'Indica el motivo';
+  return E;
+}
+
+/* Guarda el borrador/corrección: crea o actualiza cliente, proceso y referencias, con bitácora de cambios */
+async function persistirDraft(nuevoEstatus){
+  const d = S.draft, m = me(), t = nowISO();
+  let cid = d.clienteId;
+  if (!cid){
+    cid = rid('cli');
+    await put('clientes', {id:cid, folio:nextFolio('clientes', 'CL-', 5), nombre:d.cliente.nombre.trim(), telefono:digits(d.cliente.telefono), creadoPor:m.id, creadoEn:t});
+    d.clienteId = cid;
+    log('Creó el expediente del cliente', {entidad:'cliente', entidadId:cid, clienteId:cid, detalle:d.cliente.nombre.trim()});
+  } else {
+    const c = D.clientes[cid];
+    const cambios = [];
+    if (c.nombre !== d.cliente.nombre.trim()) cambios.push({campo:'Nombre del cliente', antes:c.nombre, despues:d.cliente.nombre.trim()});
+    if (c.telefono !== digits(d.cliente.telefono)) cambios.push({campo:'Teléfono del cliente', antes:fmtTel(c.telefono), despues:fmtTel(d.cliente.telefono)});
+    if (cambios.length){
+      await put('clientes', Object.assign({}, c, {nombre:d.cliente.nombre.trim(), telefono:digits(d.cliente.telefono), modificadoPor:m.id, modificadoEn:t}));
+      log('Modificó datos del cliente', {entidad:'cliente', entidadId:cid, clienteId:cid, procesoId:d.pid || '', cambios, motivo:d.motivo || ''});
+    }
+  }
+  let p = d.pid && D.procesos[d.pid];
+  const nuevo = !p;
+  if (nuevo){
+    p = {id:rid('pro'), folio:nextFolio('procesos', 'VAL-' + String(new Date().getFullYear()).slice(2) + '-', 4), clienteId:cid, tipoSolicitud:d.tipoSolicitud, creadoPor:m.id, creadoEn:t, estatus:'borrador', validadorId:''};
+    d.pid = p.id;
+  }
+  const cambiosP = [];
+  if (!nuevo){
+    if (p.canal !== d.canal) cambiosP.push({campo:'Canal', antes:p.canal, despues:d.canal});
+    if (p.fechaSolicitud !== d.fechaSolicitud) cambiosP.push({campo:'Fecha de solicitud', antes:p.fechaSolicitud, despues:d.fechaSolicitud});
+    if (p.asesorId !== d.asesorId) cambiosP.push({campo:'Asesor', antes:uname(p.asesorId), despues:uname(d.asesorId)});
+  }
+  p = Object.assign({}, p, {canal:d.canal, fechaSolicitud:d.fechaSolicitud, asesorId:d.asesorId, modificadoEn:t});
+  if (nuevoEstatus) p.estatus = nuevoEstatus;
+  if (nuevoEstatus === 'pendiente' && !p.enviadoEn) p.enviadoEn = t;
+  await put('procesos', p);
+  p = D.procesos[p.id] || p;
+  if (nuevo) log('Creó proceso de validación' + (d.tipoSolicitud === 'Renovación' ? ' (renovación)' : ''), {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:cid, detalle:'Estatus: ' + PEST[p.estatus][0]});
+  // referencias
+  const lista = [];
+  d.personales.forEach((r, k) => lista.push(Object.assign({}, r, {tipo:'personal', orden:k + 1})));
+  d.laborales.forEach((r, k) => lista.push(Object.assign({}, r, {tipo:'laboral', orden:k + 1})));
+  if (d.adicional.activo) lista.push(Object.assign({}, d.adicional, {tipo:'adicional', orden:1}));
+  const existentes = refsDe(p.id);
+  for (const r of lista){
+    if (r.id && D.referencias[r.id]){
+      const o = D.referencias[r.id];
+      const ch = [];
+      [['nombre', 'Nombre'], ['telefono', 'Teléfono'], ['empresa', 'Empresa'], ['subtipo', 'Tipo adicional']].forEach(([k, l]) => { const nv = k === 'telefono' ? digits(r[k]) : (r[k] || ''); if ((o[k] || '') !== nv) ch.push({campo:TIPO_LABEL[o.tipo] + ' ' + o.orden + ' · ' + l, antes:k === 'telefono' ? fmtTel(o[k]) : (o[k] || ''), despues:k === 'telefono' ? fmtTel(nv) : nv}); });
+      if (ch.length){ await put('referencias', Object.assign({}, o, {nombre:r.nombre.trim(), telefono:digits(r.telefono), empresa:r.empresa || '', subtipo:r.subtipo || '', modificadoEn:t})); cambiosP.push(...ch); }
+    } else {
+      const nr = {id:rid('ref'), procesoId:p.id, clienteId:cid, tipo:r.tipo, orden:r.orden, subtipo:r.tipo === 'adicional' ? r.subtipo : '', nombre:(r.nombre || '').trim(), telefono:digits(r.telefono), empresa:r.empresa || '', estatus:'pendiente', creadoEn:t, origenRefId:r.origenRefId || ''};
+      await put('referencias', nr);
+      r.id = nr.id;
+      if (!nuevo) cambiosP.push({campo:'Nueva ' + TIPO_LABEL[r.tipo].toLowerCase(), antes:'', despues:nr.nombre});
+    }
+  }
+  // referencias quitadas en el asistente: se marcan como retiradas (nunca se borran)
+  for (const o of existentes){
+    if (!lista.some(r => r.id === o.id) && !o.retirada){
+      if (intentosDe(o.id).length) continue;
+      await put('referencias', Object.assign({}, o, {retirada:true, retiradaEn:t}));
+      cambiosP.push({campo:'Retiró ' + TIPO_LABEL[o.tipo].toLowerCase(), antes:o.nombre, despues:''});
+    }
+  }
+  // reasignar ids del draft
+  d.personales.forEach((r, k) => { const x = lista.find(l => l.tipo === 'personal' && l.orden === k + 1); if (x) r.id = x.id; });
+  d.laborales.forEach((r, k) => { const x = lista.find(l => l.tipo === 'laboral' && l.orden === k + 1); if (x) r.id = x.id; });
+  if (d.adicional.activo){ const x = lista.find(l => l.tipo === 'adicional'); if (x) d.adicional.id = x.id; }
+  if (!nuevo && cambiosP.length) log('Modificó la captura inicial', {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:cid, cambios:cambiosP, motivo:d.motivo || ''});
+  return p;
+}
+
+/* ========================= BANDEJA ========================= */
+function vBandeja(){
+  if (!puedeValidar()) return '<div class="badbox">Tu perfil no tiene acceso a la bandeja de validaciones.</div>';
+  const procs = applyFiltros(visibleProcesos().filter(p => p.estatus !== 'borrador'), S.f.band);
+  const pids = new Set(procs.map(p => p.id));
+  const activos = new Set(procs.filter(p => !CERRADOS.includes(p.estatus) && p.estatus !== 'aclaracion').map(p => p.id));
+  const refs = all('referencias').filter(r => pids.has(r.procesoId));
+  const tabs = {
+    nuevos:['Expedientes nuevos', procs.filter(p => p.estatus === 'pendiente'), 'p'],
+    llamar:['Pendientes de llamada', refs.filter(r => activos.has(r.procesoId) && ['pendiente', 'en_proceso'].includes(r.estatus)), 'r'],
+    no_contesto:['No contestadas', refs.filter(r => activos.has(r.procesoId) && r.estatus === 'no_contesto'), 'r'],
+    segundo:['Segundo intento', refs.filter(r => activos.has(r.procesoId) && r.estatus === 'segundo_intento'), 'r'],
+    completadas:['Referencias completadas', refs.filter(r => r.estatus === 'validada'), 'r'],
+    aclaracion:['Necesitan aclaración', procs.filter(p => p.estatus === 'aclaracion'), 'p'],
+    terminadas:['Validaciones terminadas', procs.filter(p => ['completada', 'parcial'].includes(p.estatus)), 'p']
+  };
+  const t = tabs[S.p.tab] ? S.p.tab : 'nuevos';
+  const [, list, kind] = tabs[t];
+  const mine = S.p.soloMios;
+  let rows = '';
+  if (kind === 'p'){
+    const l = list.filter(p => !mine || p.validadorId === me().id).sort((a, b) => (a.enviadoEn || '').localeCompare(b.enviadoEn || ''));
+    rows = `<table><thead><tr><th>Folio</th><th>Cliente</th><th>Canal</th><th>Asesor</th><th>Enviado</th><th>Responsable</th><th class="num">Avance</th><th>Estatus</th></tr></thead><tbody>${l.map(p => { const rs = refsDe(p.id); const ok = rs.filter(r => ['validada', 'no_localizable'].includes(r.estatus)).length;
+      return `<tr class="click" data-a="openProc" data-id="${p.id}"><td class="mono">${esc(p.folio)}</td><td><b>${esc(cliente(p.clienteId).nombre)}</b></td><td>${esc(p.canal)}</td><td>${esc(uname(p.asesorId))}</td><td>${fmtDT(p.enviadoEn)}</td><td>${esc(p.validadorId ? uname(p.validadorId) : 'Disponible')}</td><td class="num mono">${ok}/${rs.length}</td><td>${pill(PEST, p.estatus)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Sin expedientes en esta bandeja.</td></tr>'}</tbody></table>`;
+  } else {
+    const l = list.filter(r => !mine || (D.procesos[r.procesoId] || {}).validadorId === me().id).sort((a, b) => (a.programadoPara || (D.procesos[a.procesoId] || {}).enviadoEn || '').localeCompare(b.programadoPara || (D.procesos[b.procesoId] || {}).enviadoEn || ''));
+    rows = `<table><thead><tr><th>Folio</th><th>Cliente</th><th>Referencia</th><th>Nombre</th><th>Teléfono</th><th class="num">Intentos</th><th>${t === 'segundo' ? 'Programado' : 'Último intento'}</th><th>Estatus</th></tr></thead><tbody>${l.map(r => { const p = D.procesos[r.procesoId]; const ints = intentosDe(r.id).filter(i => i.estado === 'cerrado'); const last = ints[ints.length - 1];
+      return `<tr class="click" data-a="openProc" data-id="${p.id}" data-ref="${r.id}"><td class="mono">${esc(p.folio)}</td><td>${esc(cliente(p.clienteId).nombre)}</td><td>${esc(TIPO_LABEL[r.tipo])}</td><td>${esc(r.nombre)}</td><td class="mono">${maskTel(r.telefono)}</td><td class="num">${ints.length}</td><td>${t === 'segundo' ? fmtDT(r.programadoPara) : (last ? fmtDT(last.fechaHora) : '—')}</td><td>${pill(REST, r.estatus)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Sin referencias en esta bandeja.</td></tr>'}</tbody></table>`;
+  }
+  return `<div class="head"><div><div class="eyebrow">Encargado de validación</div><h1>Bandeja de validaciones</h1><p>Abre un expediente para ver los datos que capturó el asesor y registrar cada llamada.</p></div>
+    <label class="chk"><input type="checkbox" data-a-change="soloMios" ${mine ? 'checked' : ''}> Solo mis expedientes asignados</label></div>
+  ${filtrosHTML('band', ['nombre', 'tel', 'canal', 'asesor', 'tipoRef', 'desde', 'hasta'])}
+  <div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button class="tab ${k === t ? 'on' : ''}" role="tab" aria-selected="${k === t}" data-a="tab" data-k="${k}">${v[0]}<span class="count">${v[1].length}</span></button>`).join('')}</div>
+  <div class="tbl-wrap">${rows}</div>`;
+}
+
+/* ========================= HISTORIAL ========================= */
+function vHistorial(){
+  const f = S.f.hist || {};
+  const vis = new Set(visibleProcesos().map(p => p.id));
+  const visCli = new Set(visibleProcesos().map(p => p.clienteId));
+  let l = all('bitacora').filter(b => verTodo() || (b.procesoId ? vis.has(b.procesoId) : visCli.has(b.clienteId)));
+  if (!S.showDemo) l = l.filter(b => !b.demo);
+  if (f.desde) l = l.filter(b => dayKey(b.en) >= f.desde);
+  if (f.hasta) l = l.filter(b => dayKey(b.en) <= f.hasta);
+  if (f.usuario) l = l.filter(b => b.usuarioId === f.usuario);
+  if (f.texto){ const q = norm(f.texto); l = l.filter(b => norm([b.accion, b.detalle, b.motivo, (D.procesos[b.procesoId] || {}).folio, cliente(b.clienteId || (D.procesos[b.procesoId] || {}).clienteId).nombre].join(' ')).includes(q)); }
+  const usuarios = all('usuarios');
+  return `<div class="head"><div><div class="eyebrow">Trazabilidad</div><h1>Historial</h1><p>Cada creación, cambio, llamada y cambio de estatus queda registrado con usuario, fecha y hora. Nada se borra.</p></div></div>
+  <div class="panel"><div class="filters">
+    <div class="fld"><label for="h-desde">Desde</label><input id="h-desde" type="date" data-filter="hist.desde" value="${esc(f.desde || '')}"></div>
+    <div class="fld"><label for="h-hasta">Hasta</label><input id="h-hasta" type="date" data-filter="hist.hasta" value="${esc(f.hasta || '')}"></div>
+    <div class="fld"><label for="h-us">Usuario</label><select id="h-us" data-filter="hist.usuario"><option value="">Todos</option>${usuarios.map(u => `<option value="${esc(u.id)}" ${f.usuario === u.id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select></div>
+    <div class="fld"><label for="h-tx">Buscar</label><input id="h-tx" type="search" data-filter="hist.texto" value="${esc(f.texto || '')}" placeholder="Folio, cliente, acción"></div>
+  </div></div>
+  ${bitacoraTabla(l, 300)}`;
+}
+
+/* ========================= BUSCAR ========================= */
+function vBuscar(){
+  const q = (S.p.q || '').trim(), qn = norm(q), qd = digits(q);
+  const vis = visibleProcesos();
+  const visCli = new Set(vis.map(p => p.clienteId));
+  const clis = all('clientes').filter(c => (verTodo() || visCli.has(c.id)) && (norm(c.nombre).includes(qn) || norm(c.folio).includes(qn) || (qd.length >= 4 && digits(c.telefono).includes(qd))));
+  const procs = vis.filter(p => norm(p.folio).includes(qn));
+  const refs = qd.length >= 4 ? all('referencias').filter(r => digits(r.telefono).includes(qd) && vis.some(p => p.id === r.procesoId)) : all('referencias').filter(r => qn.length >= 3 && norm(r.nombre).includes(qn) && vis.some(p => p.id === r.procesoId));
+  return `<div class="head"><div><div class="eyebrow">Búsqueda</div><h1>Resultados para “${esc(q)}”</h1></div></div>
+  <div class="panel"><div class="panel-h"><h2>Clientes (${clis.length})</h2></div><div class="tbl-wrap"><table><thead><tr><th>Expediente</th><th>Nombre</th><th>Teléfono</th><th class="num">Validaciones</th></tr></thead><tbody>${clis.map(c => `<tr class="click" data-a="openCli" data-id="${c.id}"><td class="mono">${esc(c.folio)}</td><td>${esc(c.nombre)}</td><td class="mono">${maskTel(c.telefono)}</td><td class="num">${procesosDe(c.id).length}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Sin coincidencias.</td></tr>'}</tbody></table></div></div>
+  ${procs.length ? `<div class="panel"><div class="panel-h"><h2>Procesos (${procs.length})</h2></div><div class="tbl-wrap"><table><tbody>${procs.map(p => `<tr class="click" data-a="openProc" data-id="${p.id}"><td class="mono">${esc(p.folio)}</td><td>${esc(cliente(p.clienteId).nombre)}</td><td>${pill(PEST, p.estatus)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+  <div class="panel"><div class="panel-h"><h2>Aparece como referencia (${refs.length})</h2></div><div class="tbl-wrap"><table><thead><tr><th>Referencia</th><th>Tipo</th><th>De cliente</th><th>Proceso</th><th>Estatus</th></tr></thead><tbody>${refs.map(r => { const p = D.procesos[r.procesoId]; return `<tr class="click" data-a="openProc" data-id="${p.id}" data-ref="${r.id}"><td>${esc(r.nombre)}<br><span class="mono muted" style="font-size:12px">${maskTel(r.telefono)}</span></td><td>${esc(TIPO_LABEL[r.tipo])}</td><td>${esc(cliente(r.clienteId).nombre)}</td><td class="mono">${esc(p.folio)}</td><td>${pill(REST, r.estatus)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">Sin coincidencias.</td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ========================= REPORTES ========================= */
+function vReportes(){
+  const procs = applyFiltros(visibleProcesos(), S.f.rep);
+  const grp = (keyFn, labelFn) => { const g = {}; procs.forEach(p => { const k = keyFn(p) || '—'; (g[k] = g[k] || []).push(p); }); return Object.entries(g).map(([k, ps]) => { const c = ps.filter(p => p.concluidoEn && p.enviadoEn); return {k:labelFn ? labelFn(k) : k, n:ps.length, comp:ps.filter(p => ['completada', 'parcial'].includes(p.estatus)).length, pend:ps.filter(p => !CERRADOS.includes(p.estatus)).length, prom:c.length ? c.reduce((s, p) => s + (new Date(p.concluidoEn) - new Date(p.enviadoEn)), 0) / c.length : NaN}; }).sort((a, b) => b.n - a.n); };
+  const tbl = (titulo, rows) => `<div class="panel"><div class="panel-h"><h2>${titulo}</h2></div><div class="tbl-wrap"><table><thead><tr><th></th><th class="num">Procesos</th><th class="num">Concluidos</th><th class="num">Abiertos</th><th class="num">Tiempo prom.</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.k)}</td><td class="num">${r.n}</td><td class="num">${r.comp}</td><td class="num">${r.pend}</td><td class="num">${fmtDur(r.prom)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Sin datos.</td></tr>'}</tbody></table></div></div>`;
+  return `<div class="head"><div><div class="eyebrow">Consultas y respaldo</div><h1>Reportes</h1><p>${procs.length} procesos con los filtros actuales. Las exportaciones respetan los filtros y tu perfil.</p></div>
+    <div class="row"><button class="btn" data-a="xls">${ico('dl')}Exportar a Excel</button><button class="btn" data-a="pdfRep">${ico('dl')}Exportar PDF</button></div></div>
+  ${filtrosHTML('rep', ['desde', 'hasta', 'asesor', 'validador', 'canal', 'estatus', 'tipoRef', 'nombre', 'tel'])}
+  <div class="split">${tbl('Por estatus', grp(p => p.estatus, k => (PEST[k] || [k])[0]))}${tbl('Por canal', grp(p => p.canal))}</div>
+  <div class="split">${tbl('Por asesor comercial', grp(p => p.asesorId, uname))}${tbl('Por persona que valida', grp(p => p.validadorId, k => k === '—' ? 'Sin asignar' : uname(k)))}</div>
+  <div class="panel"><div class="panel-h"><h2>Detalle</h2></div><div class="tbl-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Canal</th><th>Solicitud</th><th>Asesor</th><th>Validó</th><th>Estatus</th><th>Concluido</th></tr></thead><tbody>
+  ${procs.sort((a, b) => (b.fechaSolicitud || '').localeCompare(a.fechaSolicitud || '')).map(p => `<tr class="click" data-a="openProc" data-id="${p.id}"><td class="mono">${esc(p.folio)}</td><td>${esc(cliente(p.clienteId).nombre)}</td><td>${esc(p.canal)}</td><td>${fmtD(p.fechaSolicitud)}</td><td>${esc(uname(p.asesorId))}</td><td>${esc(p.validadorId ? uname(p.validadorId) : '—')}</td><td>${pill(PEST, p.estatus)}</td><td>${fmtD(p.concluidoEn)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Sin datos.</td></tr>'}
+  </tbody></table></div></div>`;
+}
+
+/* ========================= USUARIOS / ADMIN ========================= */
+function vUsuarios(){
+  const us = all('usuarios').filter(u => u.rol).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
+  const sols = all('usuarios').filter(u => !u.rol);
+  const conf = (D.config.preguntas || {});
+  const labels = conf.labels || {}, confirmadas = conf.confirmadas || {};
+  return `<div class="head"><div><div class="eyebrow">Administración</div><h1>Usuarios y configuración</h1><p>Asigna perfiles. Los usuarios se desactivan, nunca se eliminan.</p></div></div>
+  ${sols.length ? `<div class="panel"><div class="panel-h"><h2>Solicitudes de acceso (${sols.length})</h2></div><div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Fecha</th><th>Asignar perfil</th></tr></thead><tbody>${sols.map(s => `<tr><td>${esc(s.nombre || 'Usuario ' + s.id.slice(-5))}<br><span class="muted" style="font-size:12px">${esc(s.email || '')}</span></td><td>${fmtDT(s.en || s.creadoEn)}</td><td><div class="row">${Object.entries(ROLES).map(([k, v]) => `<button class="btn sm" data-a="aprobar" data-id="${esc(s.id)}" data-rol="${k}">${esc(v)}</button>`).join('')}</div></td></tr>`).join('')}</tbody></table></div></div>` : ''}
+  <div class="panel"><div class="panel-h"><h2>Usuarios</h2><span class="muted" style="font-size:12px">Para dar acceso: crea el usuario en Supabase → Authentication → Users → Add user. Aparecerá en “Solicitudes de acceso” para asignarle perfil.</span></div>
+  <div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Perfil</th><th>Estado</th><th>Alta</th><th></th></tr></thead><tbody>${us.map(u => `<tr><td><b>${esc(u.nombre)}</b>${u.email ? `<br><span class="muted" style="font-size:12px">${esc(u.email)}</span>` : ''}${u.demo ? ' <span class="chip">Ficticio</span>' : ''}${u.id === S.uid ? ' <span class="chip">Tú</span>' : ''}</td><td>${esc(ROLES[u.rol] || u.rol)}</td><td>${u.activo === false ? '<span class="pill t-bad">Inactivo</span>' : '<span class="pill t-ok">Activo</span>'}</td><td>${fmtD(u.creadoEn)}</td><td><button class="btn sm" data-a="editUser" data-id="${esc(u.id)}">Editar</button></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="panel"><div class="panel-h"><h2>Catálogo de preguntas</h2><span class="muted" style="font-size:12px">Puedes corregir el texto de una pregunta. Cada llamada guarda el texto vigente al momento de registrarla.</span></div>
+    ${Object.entries(CATALOGO).map(([tipo, qs]) => `<h3 style="margin:12px 0 6px">${esc(TIPO_LABEL[tipo])}</h3><div class="tbl-wrap"><table><thead><tr><th>Celda del formato</th><th>Pregunta</th><th>Opciones</th><th></th></tr></thead><tbody>${qs.map(q => `<tr><td class="mono" style="white-space:nowrap">${esc(q.celda)}</td><td>${esc(labels[q.id] || q.label)} ${q.porConfirmar ? (confirmadas[q.id] ? '<span class="chip">Confirmada</span>' : '<span class="chip amber">Por confirmar</span>') : ''}${q.duda ? `<div class="muted" style="font-size:12px">${esc(q.duda)}</div>` : ''}</td><td style="font-size:12px">${q.ops ? esc(q.ops.join(' · ')) : 'Texto libre'}</td><td><button class="btn sm" data-a="editQ" data-id="${q.id}">Editar texto</button></td></tr>`).join('')}</tbody></table></div>`).join('')}
+  </div>
+  ${S.mode === 'demo' ? `<div class="panel"><div class="panel-h"><h2>Datos de prueba</h2></div>
+    <div class="row"><button class="btn" data-a="cargarDemo" ${all('procesos').some(p => p.demo) ? 'disabled' : ''}>Cargar expedientes ficticios</button>
+    <label class="chk"><input type="checkbox" data-a-change="showDemo" ${S.showDemo ? 'checked' : ''}> Mostrar datos ficticios en pantallas y reportes</label></div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Los registros ficticios llevan la marca “Ficticio”. Cuando empiece la operación real, desmarca la casilla para ocultarlos.</p></div>` : ''}`;
+}
+
+/* ========================= GUÍA ========================= */
+function vGuia(){
+  return `<div class="head"><div><div class="eyebrow">Instructivo</div><h1>Guía de uso</h1></div></div>
+  <div class="guide">
+  <div class="panel"><h2>Asesor comercial</h2><ol>
+    <li>Pulsa <b>Nuevo expediente</b>. Si el cliente ya existe, el sistema te lo avisa: usa su expediente para conservar el historial.</li>
+    <li>Paso 1: nombre completo, teléfono, canal (Maat, Nómina o App) y fecha de solicitud.</li>
+    <li>Pasos 2 a 4: tres referencias personales, las laborales (empresa, nombre y teléfono) y la adicional si aplica.</li>
+    <li>Puedes <b>Guardar borrador</b> en cualquier momento. En el paso 5 revisa todo y pulsa <b>Enviar a validación</b>.</li>
+    <li>En <b>Expedientes</b> ves el estatus de cada referencia y los resultados de las llamadas. No puedes cambiar lo que registró validación.</li>
+    <li>Si validación te pide una <b>aclaración</b>, aparece en tu dashboard. Corrige con <b>Editar captura</b>, escribe el motivo y pulsa <b>Responder aclaración y reenviar</b>.</li>
+    <li>Cliente que renueva: abre su expediente y pulsa <b>Nueva validación (renovación)</b>. Puedes copiar las referencias anteriores; el proceso anterior no se modifica.</li>
+  </ol></div>
+  <div class="panel"><h2>Encargado de validación</h2><ol>
+    <li>Entra a <b>Bandeja de validaciones</b>. “Expedientes nuevos” muestra lo que llegó; ábrelo y pulsa <b>Asignarme este expediente</b>.</li>
+    <li>Elige una referencia de la lista y pulsa <b>Iniciar llamada</b>. La fecha y hora se registran solas (puedes ajustarlas).</li>
+    <li>Selecciona el resultado. Si contestó, aparecen las preguntas del formato: toca la respuesta de cada una y agrega comentarios.</li>
+    <li>Lo que capturas se guarda mientras avanzas. Puedes salir y continuar después; la llamada queda “abierta”.</li>
+    <li>Marca <b>Referencia validada</b> cuando terminaste con ella y pulsa <b>Registrar intento</b>. El intento queda cerrado y no se puede cambiar.</li>
+    <li>Si no contestó, indica si programas un segundo intento o si la referencia no es localizable. Cada intento queda en el historial.</li>
+    <li>Cuando todas las referencias estén validadas o no localizables, pulsa <b>Finalizar validación</b>. Si falta información del asesor, usa <b>Solicitar aclaración</b>.</li>
+  </ol></div>
+  <div class="panel"><h2>Estatus</h2><p>El expediente y cada referencia tienen su propio estatus. El sistema <b>no aprueba ni rechaza</b> clientes: solo registra lo que dijeron las referencias.</p>
+    <div class="row">${Object.keys(PEST).map(k => pill(PEST, k)).join('')}</div>
+    <p><b>Validación completada</b>: todas las referencias validadas. <b>Validación parcial</b>: alguna referencia quedó como no localizable.</p></div>
+  ${verTodo() ? guiaTecnicaHTML() : ''}
+  </div>`;
+}
+function guiaTecnicaHTML(){
+  return `<div class="panel"><h2>Estructura de datos</h2>
+  <div class="tbl-wrap"><table><thead><tr><th>Colección</th><th>Contenido</th><th>Relación</th></tr></thead><tbody>
+    <tr><td class="mono">usuarios</td><td>nombre, correo, perfil (asesor, validador, supervisor, admin), activo</td><td>Uno por usuario de Supabase Auth (correo y contraseña)</td></tr>
+    <tr><td class="mono">clientes</td><td>folio CL-, nombre, teléfono, alta</td><td>Expediente único</td></tr>
+    <tr><td class="mono">procesos</td><td>folio VAL-, canal, fecha de solicitud, asesor, validador, estatus, envío, conclusión, aclaración, cancelación</td><td>N por cliente (nueva o renovación)</td></tr>
+    <tr><td class="mono">referencias</td><td>tipo, orden, subtipo, nombre, teléfono, empresa, estatus, origen (si se copió)</td><td>N por proceso</td></tr>
+    <tr><td class="mono">intentos</td><td>número, fecha y hora, validador, resultado, contactado, respuestas con el texto de cada pregunta, comentarios, siguiente acción</td><td>N por referencia; cerrados = inmutables</td></tr>
+    <tr><td class="mono">bitacora</td><td>usuario, acción, cambios antes/después, motivo, fecha y hora</td><td>Ligada a cliente y proceso</td></tr>
+    <tr><td class="mono">config</td><td>Textos corregidos del catálogo de preguntas</td><td>Global</td></tr>
+    <tr><td class="mono">auditoria</td><td>Copia de cada alta y cambio (antes y después), escrita por la base de datos</td><td>Solo la consulta el administrador</td></tr>
+  </tbody></table></div></div>
+  <div class="panel"><h2>Seguridad de la base de datos</h2>
+  <p>Los datos viven en Supabase (PostgreSQL). Las reglas están en <code>schema.sql</code> y las impone la base de datos, aunque alguien intentara saltarse la aplicación:</p>
+  <ul>
+    <li><b>Asesor:</b> solo ve y crea expedientes a su nombre. No puede cambiar resultados de llamadas ni cerrar validaciones.</li>
+    <li><b>Validación:</b> ve los expedientes enviados (no los borradores). Registra llamadas solo a su nombre y no puede modificar la captura del asesor.</li>
+    <li><b>Llamadas registradas:</b> no se pueden modificar. La bitácora y la auditoría solo aceptan registros nuevos.</li>
+    <li><b>Nada se borra:</b> no existe permiso de borrado en ninguna tabla.</li>
+    <li><b>Folios</b> consecutivos generados por la base de datos.</li>
+    <li>Nadie puede cambiar su propio perfil; solo el administrador asigna perfiles.</li>
+    <li>La sesión se cierra sola después de un tiempo sin actividad.</li>
+  </ul>
+  <p>Este sistema es independiente: usa su propio proyecto de Supabase y su propio repositorio, sin relación con otras aplicaciones de BINCO.</p></div>`;
+}
+
+/* ========================= MODAL ========================= */
+function modalHTML(){
+  const m = S.modal;
+  return `<div class="overlay" data-a="modalBg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><h2 id="mtitle">${esc(m.title)}</h2><div>${m.body}</div>${m.err ? `<div class="badbox">${esc(m.err)}</div>` : ''}<div class="modal-a"><button class="btn" data-a="closeModal">Cancelar</button><button class="btn ${m.cls || 'pri'}" data-a="modalOk">${esc(m.ok)}</button></div></div></div>`;
+}
+function openModal(title, body, ok, fn, cls){ S.modal = {title, body, ok, fn, cls}; rerender(true); setTimeout(() => { const el = document.querySelector('.modal input, .modal textarea, .modal select'); if (el) el.focus(); }, 30); }
+const mval = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+function toast(m, t){
+  let el = document.getElementById('toast');
+  if (!el){ el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.className = 'toast' + (t === 'bad' ? ' bad' : ''); el.textContent = m; el.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => { el.hidden = true; }, 4200);
+}
+
+/* ========================= ACCIONES ========================= */
+function go(v, p){ S.view = v; S.p = Object.assign({q:S.p.q}, p || {}); S.navOpen = false; rerender(); window.scrollTo(0, 0); }
+
+async function abrirIntento(ref){
+  const p = D.procesos[ref.procesoId];
+  const n = intentosDe(ref.id).length + 1;
+  const i = {id:rid('int'), referenciaId:ref.id, procesoId:p.id, clienteId:p.clienteId, numero:n, fechaHora:nowISO(), validadorId:me().id, estado:'abierto', resultado:'', contactado:false, respuestas:{}, comentarios:''};
+  await put('intentos', i);
+  await put('referencias', Object.assign({}, ref, {estatus:'en_proceso'}));
+  const upd = {};
+  if (!p.validadorId) upd.validadorId = me().id;
+  if (['pendiente', 'segundo_intento'].includes(p.estatus)){ upd.estatus = 'en_proceso'; }
+  if (Object.keys(upd).length){
+    await put('procesos', Object.assign({}, p, upd));
+    if (upd.estatus) log('Cambió estatus a ' + PEST.en_proceso[0], {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:p.clienteId});
+  }
+  log('Inició llamada (intento ' + n + ')', {entidad:'referencia', entidadId:ref.id, procesoId:p.id, clienteId:p.clienteId, detalle:TIPO_LABEL[ref.tipo] + ': ' + ref.nombre});
+}
+async function cerrarIntento(i){
+  const ref = D.referencias[i.referenciaId], p = D.procesos[i.procesoId];
+  if (!i.resultado) return toast('Selecciona el resultado de la llamada.', 'bad');
+  const contacto = i.resultado === 'Contestó';
+  if (contacto && i.marcoValidada){
+    const falt = CATALOGO[ref.tipo].filter(q => q.ops && !(i.respuestas || {})[q.id]);
+    if (falt.length) return toast('Para marcarla como validada responde todas las preguntas de opción (' + falt.length + ' pendiente' + (falt.length > 1 ? 's' : '') + ').', 'bad');
+  }
+  if (!contacto && i.accionSiguiente === 'Programar segundo intento' && !i.programadoPara) return toast('Indica la fecha para el segundo intento.', 'bad');
+  const t = nowISO();
+  const cerrado = Object.assign({}, i, {estado:'cerrado', cerradoEn:t, contactado:contacto, marcoValidada:contacto && !!i.marcoValidada,
+    respuestasDetalle: contacto ? CATALOGO[ref.tipo].map(q => ({qid:q.id, pregunta:qLabel(q), respuesta:(i.respuestas || {})[q.id] || '', detalle:(i.respuestas || {})[q.id + '_det'] || ''})) : []});
+  if (!contacto) cerrado.accionSiguiente = i.accionSiguiente || 'No contestó';
+  await put('intentos', cerrado);
+  let est;
+  if (contacto) est = i.marcoValidada ? 'validada' : 'en_proceso';
+  else est = i.accionSiguiente === 'Programar segundo intento' ? 'segundo_intento' : (i.accionSiguiente === 'Marcar como no localizable' ? 'no_localizable' : 'no_contesto');
+  const nref = Object.assign({}, ref, {estatus:est, ultimoIntentoEn:i.fechaHora});
+  if (est === 'validada'){ nref.validadaEn = t; nref.validadaPor = me().id; }
+  nref.programadoPara = est === 'segundo_intento' ? i.programadoPara : '';
+  await put('referencias', nref);
+  log('Registró intento ' + i.numero + ': ' + i.resultado, {entidad:'intento', entidadId:i.id, procesoId:p.id, clienteId:p.clienteId, detalle:TIPO_LABEL[ref.tipo] + ' “' + ref.nombre + '” → ' + REST[est][0] + (i.comentarios ? '. Comentario: ' + i.comentarios : '')});
+  const pp = D.procesos[p.id];
+  const nuevo = estatusDerivado(pp);
+  if (nuevo !== pp.estatus){ await put('procesos', Object.assign({}, pp, {estatus:nuevo})); log('Cambió estatus a ' + PEST[nuevo][0], {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:p.clienteId}); }
+  toast('Intento registrado. Referencia: ' + REST[est][0] + '.');
+  if (listoParaFinalizar(D.procesos[p.id])) toast('Todas las referencias tienen resultado. Ya puedes finalizar la validación.');
+}
+
+async function handle(a, el, ev){
+  const id = el.dataset.id;
+  switch (a){
+    case 'go': return go(el.dataset.v);
+    case 'toggleNav': S.navOpen = !S.navOpen; return rerender(true);
+    case 'kpi': { const g = el.dataset.go; if (g.startsWith('estatus:')){ S.f.exp = {estatus:g.split(':')[1]}; return go('expedientes'); } if (g.startsWith('bandeja')){ return go(puedeValidar() ? 'bandeja' : 'expedientes', {tab: g.split(':')[1] || 'llamar'}); } return go(g); }
+    case 'clearFilters': S.f[el.dataset.k] = {}; return rerender(true);
+    case 'openCli': return go('cliente', {cid:id});
+    case 'openProc': return go('proceso', {pid:id, refId:el.dataset.ref});
+    case 'selRef': S.p.refId = id; return rerender(true);
+    case 'tab': S.p.tab = el.dataset.k; return rerender(true);
+    case 'nuevoExp': S.draft = draftVacio(); return go('nuevo');
+    case 'renovacion': {
+      const ult = procesosDe(id)[0];
+      if (!ult){ S.draft = draftVacio(); S.draft.clienteId = id; S.draft.cliente = {nombre:cliente(id).nombre, telefono:cliente(id).telefono}; S.draft.tipoSolicitud = 'Renovación'; return go('nuevo'); }
+      return openModal('Nueva validación para ' + cliente(id).nombre, `<p>Se creará un proceso nuevo dentro del mismo expediente. Las validaciones anteriores se conservan sin cambios.</p><label class="chk"><input type="checkbox" id="m-copiar" checked> Copiar las referencias del proceso ${esc(ult.folio)} para volver a validarlas</label>`, 'Continuar', () => { S.draft = draftDesdeProceso(ult, document.getElementById('m-copiar').checked, true); S.modal = null; go('nuevo'); });
+    }
+    case 'usarCliente': { const c = D.clientes[id]; S.draft.clienteId = id; S.draft.cliente = {nombre:c.nombre, telefono:c.telefono}; if (procesosDe(id).length) S.draft.tipoSolicitud = 'Renovación'; return rerender(true); }
+    case 'paso': { const k = +el.dataset.k; if (k < 0 || k > 4) return; S.draft.step = k; if (k === 4) S.draft.errores = validarDraft(S.draft); return rerender(); }
+    case 'agregarLab': S.draft.laborales.push({id:null, nombre:'', telefono:'', empresa:''}); return rerender(true);
+    case 'quitarLab': S.draft.laborales.splice(+el.dataset.k, 1); return rerender(true);
+    case 'descartar': S.draft = null; return go('dashboard');
+    case 'guardarBorrador': { const p = await persistirDraft(); log('Guardó borrador', {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:p.clienteId}); toast('Borrador guardado (' + p.folio + ').'); return rerender(true); }
+    case 'enviar': {
+      S.draft.errores = validarDraft(S.draft);
+      if (Object.keys(S.draft.errores).length){ S.draft.step = 4; toast('Faltan datos obligatorios.', 'bad'); return rerender(); }
+      const p = await persistirDraft('pendiente');
+      log('Envió a validación', {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:p.clienteId, detalle:'Estatus: Pendiente de validación'});
+      S.draft = null; toast('Expediente ' + p.folio + ' enviado a validación.'); return go('proceso', {pid:p.id});
+    }
+    case 'guardarCorreccion': {
+      S.draft.errores = validarDraft(S.draft);
+      if (Object.keys(S.draft.errores).length){ toast('Revisa los datos marcados y el motivo de la corrección.', 'bad'); return rerender(); }
+      const p = await persistirDraft();
+      S.draft = null; toast('Corrección guardada con su motivo en el historial.'); return go('proceso', {pid:p.id});
+    }
+    case 'editar': { S.draft = draftDesdeProceso(D.procesos[id], true, false); return go('nuevo'); }
+    case 'enviarDesdeProc': { S.draft = draftDesdeProceso(D.procesos[id], true, false); S.draft.step = 4; S.draft.errores = validarDraft(S.draft); return go('nuevo'); }
+    case 'responderAcl': return openModal('Responder aclaración', `<div class="fld"><label for="m-resp">Respuesta para el área de validación</label><textarea id="m-resp" rows="4" placeholder="Qué se corrigió o aclaró"></textarea><span class="hint">Si corregiste datos, primero hazlo con “Editar captura”.</span></div>`, 'Reenviar a validación', async () => {
+      const r = mval('m-resp'); if (!r){ S.modal.err = 'Escribe la respuesta.'; return rerender(true); }
+      const p = D.procesos[id]; const np = Object.assign({}, p, {aclaracion:Object.assign({}, p.aclaracion, {respuesta:r, respondidoEn:nowISO(), respondidoPor:me().id}), estatus:'pendiente'});
+      np.estatus = estatusDerivado(Object.assign({}, np, {estatus:'en_proceso'}));
+      await put('procesos', np); log('Respondió aclaración y reenvió', {entidad:'proceso', entidadId:id, procesoId:id, clienteId:p.clienteId, detalle:r}); S.modal = null; toast('Aclaración enviada.'); rerender(true); });
+    case 'pedirAcl': return openModal('Solicitar aclaración al asesor', `<div class="fld"><label for="m-acl">¿Qué necesitas que aclare o corrija?</label><textarea id="m-acl" rows="4" placeholder="Ej. El teléfono de la referencia personal 2 no existe"></textarea></div>`, 'Enviar solicitud', async () => {
+      const t = mval('m-acl'); if (!t){ S.modal.err = 'Describe la aclaración.'; return rerender(true); }
+      const p = D.procesos[id]; await put('procesos', Object.assign({}, p, {estatus:'aclaracion', aclaracion:{texto:t, por:me().id, en:nowISO()}}));
+      log('Solicitó aclaración al asesor', {entidad:'proceso', entidadId:id, procesoId:id, clienteId:p.clienteId, detalle:t}); S.modal = null; toast('Solicitud enviada al asesor.'); rerender(true); }, 'warn');
+    case 'tomar': { const p = D.procesos[id]; const antes = p.validadorId; await put('procesos', Object.assign({}, p, {validadorId:me().id})); log(antes ? 'Reasignó responsable de validación' : 'Se asignó el expediente', {entidad:'proceso', entidadId:id, procesoId:id, clienteId:p.clienteId, cambios:antes ? [{campo:'Responsable', antes:uname(antes), despues:me().nombre}] : null}); return toast('Expediente asignado a ti.'); }
+    case 'finalizar': {
+      const p = D.procesos[id]; if (!listoParaFinalizar(p)) return toast('Todas las referencias deben estar validadas o marcadas como no localizables.', 'bad');
+      const refs = refsDe(id); const nl =refs.filter(r => r.estatus === 'no_localizable').length;
+      return openModal('Finalizar validación ' + p.folio, `<p>${refs.length - nl} referencia(s) validadas${nl ? ' y ' + nl + ' no localizable(s). El expediente quedará como <b>Validación parcial</b>.' : '. El expediente quedará como <b>Validación completada</b>.'}</p><p class="muted">Esto no aprueba ni rechaza al cliente; solo cierra el registro de las llamadas.</p><div class="fld"><label for="m-obs">Observación final (opcional)</label><textarea id="m-obs" rows="3"></textarea></div>`, 'Finalizar validación', async () => {
+        const est = nl ? 'parcial' : 'completada'; const obs = mval('m-obs');
+        await put('procesos', Object.assign({}, p, {estatus:est, concluidoEn:nowISO(), validadorId:p.validadorId || me().id, finalizadoPor:me().id, observacionFinal:obs}));
+        log('Finalizó validación: ' + PEST[est][0], {entidad:'proceso', entidadId:id, procesoId:id, clienteId:p.clienteId, detalle:obs}); S.modal = null; toast('Validación finalizada.'); rerender(true); });
+    }
+    case 'cancelar': return openModal('Cancelar proceso', `<p>El proceso queda como Cancelado y se conserva en el historial. No se elimina.</p><div class="fld"><label for="m-mot">Motivo de la cancelación <span class="req">*</span></label><textarea id="m-mot" rows="3"></textarea></div>`, 'Cancelar proceso', async () => {
+      const mo = mval('m-mot'); if (!mo){ S.modal.err = 'El motivo es obligatorio.'; return rerender(true); }
+      const p = D.procesos[id]; await put('procesos', Object.assign({}, p, {estatus:'cancelado', canceladoEn:nowISO(), canceladoPor:me().id, motivoCancelacion:mo}));
+      log('Canceló el proceso', {entidad:'proceso', entidadId:id, procesoId:id, clienteId:p.clienteId, motivo:mo}); S.modal = null; rerender(true); }, 'bad');
+    case 'iniciarLlamada': await abrirIntento(D.referencias[id]); return rerender(true);
+    case 'ans': {
+      const i = intentosDe(S.p.refId).find(x => x.estado === 'abierto' && x.validadorId === me().id); if (!i) return;
+      const r = Object.assign({}, i.respuestas); r[el.dataset.q] = r[el.dataset.q] === el.dataset.v ? '' : el.dataset.v;
+      await put('intentos', Object.assign({}, i, {respuestas:r})); return rerender(true);
+    }
+    case 'guardarResp': { const i = D.intentos[id]; flushInputs(); await put('intentos', D.intentos[id] || i); log('Guardó avance de llamada (intento ' + i.numero + ')', {entidad:'intento', entidadId:id, procesoId:i.procesoId, clienteId:i.clienteId}); return toast('Respuestas guardadas. Puedes continuar después.'); }
+    case 'registrarIntento': { flushInputs(); await cerrarIntento(D.intentos[id]); return rerender(true); }
+    case 'copiar': { const t = el.dataset.t; try { await navigator.clipboard.writeText(t); toast('Teléfono copiado.'); } catch (e) { toast('Copia manual: ' + fmtTel(t)); } return; }
+    case 'modalBg': if (ev && el === ev.target) { S.modal = null; rerender(true); } return;
+    case 'closeModal': S.modal = null; return rerender(true);
+    case 'modalOk': return S.modal && S.modal.fn();
+    case 'solicitarAcceso': { await put('solicitudes', {id:S.uid, nombre:S.myName || '', en:nowISO()}); return rerender(); }
+    case 'aprobar': { const s = D.usuarios[id]; await put('usuarios', Object.assign({}, s, {rol:el.dataset.rol, activo:true})); log('Asignó perfil ' + ROLES[el.dataset.rol] + ' a ' + (s.nombre || id), {entidad:'usuario', entidadId:id}); return toast('Acceso concedido.'); }
+    case 'editUser': { const u = D.usuarios[id]; return openModal('Editar usuario', `<div class="grid"><div class="fld"><label for="m-un">Nombre</label><input id="m-un" value="${esc(u.nombre)}"></div><div class="fld"><label for="m-ur">Perfil</label><select id="m-ur">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div><label class="chk"><input type="checkbox" id="m-ua" ${u.activo !== false ? 'checked' : ''} ${u.id === S.uid ? 'disabled' : ''}> Usuario activo</label></div>`, 'Guardar', async () => {
+      const nu = Object.assign({}, u, {nombre:mval('m-un') || u.nombre, rol:document.getElementById('m-ur').value, activo:document.getElementById('m-ua').checked});
+      const ch = []; if (nu.nombre !== u.nombre) ch.push({campo:'Nombre', antes:u.nombre, despues:nu.nombre}); if (nu.rol !== u.rol) ch.push({campo:'Perfil', antes:ROLES[u.rol], despues:ROLES[nu.rol]}); if (nu.activo !== (u.activo !== false)) ch.push({campo:'Activo', antes:u.activo !== false ? 'Sí' : 'No', despues:nu.activo ? 'Sí' : 'No'});
+      if (u.id === S.uid && nu.rol !== 'admin'){ S.modal.err = 'No puedes quitarte el perfil de administrador a ti mismo.'; return rerender(true); }
+      await put('usuarios', nu); if (ch.length) log('Modificó usuario ' + nu.nombre, {entidad:'usuario', entidadId:u.id, cambios:ch}); S.modal = null; rerender(true); }); }
+    case 'editQ': { const q = Object.values(CATALOGO).flat().find(x => x.id === id); const conf = D.config.preguntas || {}; return openModal('Texto de la pregunta', `<p class="muted">${esc(q.celda)} · opciones: ${esc(q.ops ? q.ops.join(', ') : 'texto libre')}</p><div class="fld"><label for="m-q">Pregunta</label><textarea id="m-q" rows="3">${esc(qLabel(q))}</textarea></div>${q.porConfirmar ? `<label class="chk"><input type="checkbox" id="m-qc" ${(conf.confirmadas || {})[id] ? 'checked' : ''}> Texto confirmado por BINCO</label>` : ''}<div class="fld"><label for="m-qm">Motivo del cambio <span class="req">*</span></label><input id="m-qm"></div>`, 'Guardar', async () => {
+      const txt = mval('m-q'), mo = mval('m-qm'); if (!txt || !mo){ S.modal.err = 'Escribe la pregunta y el motivo.'; return rerender(true); }
+      const antes = qLabel(q); const nc = {id:'preguntas', labels:Object.assign({}, conf.labels, {[id]:txt}), confirmadas:Object.assign({}, conf.confirmadas)};
+      if (q.porConfirmar) nc.confirmadas[id] = document.getElementById('m-qc').checked;
+      await put('config', nc); log('Modificó texto de pregunta', {entidad:'pregunta', entidadId:id, cambios:[{campo:q.celda, antes, despues:txt}], motivo:mo}); S.modal = null; rerender(true); }); }
+    case 'cargarDemo': return openModal('Cargar expedientes ficticios', '<p>Se agregarán clientes, procesos, referencias, llamadas y usuarios ficticios para probar el flujo. Todos llevan la marca “Ficticio”.</p>', 'Cargar', async () => { S.modal = null; rerender(true); await cargarDemo(); toast('Datos ficticios cargados.'); });
+    case 'logout': { S.manualLogout = true; if (S.sb) await S.sb.auth.signOut(); return; }
+    case 'olvide': {
+      const em = (document.getElementById('lg-email') || {}).value || '';
+      if (!em.trim()){ S.loginErr = 'Escribe tu correo y vuelve a pulsar “Olvidé mi contraseña”.'; S.loginMsg = ''; return rerender(); }
+      const {error} = await S.sb.auth.resetPasswordForEmail(em.trim(), {redirectTo: location.origin + location.pathname});
+      S.loginErr = error ? traducirError(error) : ''; S.loginMsg = error ? '' : 'Si el correo está registrado, te llegará un enlace para crear una nueva contraseña.';
+      return rerender();
+    }
+    case 'cambiarPass': return openModal('Cambiar contraseña', `<div class="grid"><div class="fld"><label for="m-p1">Nueva contraseña</label><input id="m-p1" type="password" autocomplete="new-password" minlength="8"><span class="hint">Mínimo 8 caracteres.</span></div><div class="fld"><label for="m-p2">Confirma la contraseña</label><input id="m-p2" type="password" autocomplete="new-password"></div></div>`, 'Guardar', async () => {
+      const a = document.getElementById('m-p1').value, b = document.getElementById('m-p2').value;
+      if (a.length < 8){ S.modal.err = 'La contraseña debe tener al menos 8 caracteres.'; return rerender(true); }
+      if (a !== b){ S.modal.err = 'Las contraseñas no coinciden.'; return rerender(true); }
+      const {error} = await S.sb.auth.updateUser({password:a});
+      if (error){ S.modal.err = traducirError(error); return rerender(true); }
+      log('Cambió su contraseña', {entidad:'usuario', entidadId:S.uid}); S.modal = null; rerender(true); toast('Contraseña actualizada.'); });
+    case 'xls': return exportarExcel();
+    case 'pdfRep': return exportarPDFReporte();
+    case 'formato': return exportarFormato(id);
+    case 'pdfProc': return exportarPDFProcesos([D.procesos[id]], 'Validacion_' + D.procesos[id].folio);
+    case 'pdfCliente': return exportarPDFProcesos(procesosDe(id).filter(puedeVerProceso), 'Expediente_' + (cliente(id).folio || ''));
+  }
+}
+function flushInputs(){
+  const i = intentosDe(S.p.refId).find(x => x.estado === 'abierto' && x.validadorId === me().id); if (!i) return;
+  document.querySelectorAll('[data-att],[data-ans]').forEach(el => applyAttInput(el, i, true));
+}
+function applyAttInput(el, i, noPut){
+  const cur = D.intentos[i.id] || i;
+  let n;
+  if (el.dataset.att){ let v = el.value; if (['fechaHora', 'programadoPara'].includes(el.dataset.att)) v = v ? new Date(v).toISOString() : ''; n = Object.assign({}, cur, {[el.dataset.att]:v}); }
+  else { n = Object.assign({}, cur, {respuestas:Object.assign({}, cur.respuestas, {[el.dataset.ans]:el.value})}); }
+  if (noPut){ D.intentos[i.id] = n; return; }
+  return put('intentos', n);
+}
+
+/* ========================= eventos ========================= */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]');
+  if (!el || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type === 'checkbox')) return;
+  if (el.tagName === 'TR' && e.target.closest('button')) return;
+  handle(el.dataset.a, el, e).catch(err => { console.error(err); if (!err.shown) toast('Error: ' + traducirError(err), 'bad'); });
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.bind && S.draft){ setPath(S.draft, el.dataset.bind, el.dataset.bind.endsWith('telefono') ? digits(el.value).slice(0, 10) : el.value); if (S.draft.errores && S.draft.errores[el.dataset.bind]){ delete S.draft.errores[el.dataset.bind]; } }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.bind && S.draft){ setPath(S.draft, el.dataset.bind, el.dataset.bind.endsWith('telefono') ? digits(el.value).slice(0, 10) : el.value); if (el.dataset.rerender) rerender(true); else scheduleRender(); return; }
+  if (el.dataset.bindCheck && S.draft){ setPath(S.draft, el.dataset.bindCheck, el.checked); return rerender(true); }
+  if (el.dataset.filter){ const [k, f] = el.dataset.filter.split('.'); S.f[k] = Object.assign({}, S.f[k], {[f]:el.value}); return rerender(true); }
+  if (el.dataset.att || el.dataset.ans){ const i = intentosDe(S.p.refId).find(x => x.estado === 'abierto' && x.validadorId === me().id); if (!i) return; applyAttInput(el, i); if (el.dataset.rerender) rerender(true); return; }
+  if (el.dataset.attCheck){ const i = intentosDe(S.p.refId).find(x => x.estado === 'abierto' && x.validadorId === me().id); if (i) put('intentos', Object.assign({}, D.intentos[i.id], {[el.dataset.attCheck]:el.checked})); return; }
+  const ac = el.dataset.aChange;
+  if (ac === 'sim'){ S.simUid = el.value || null; S.draft = null; return go('dashboard'); }
+  if (ac === 'soloMios'){ S.p.soloMios = el.checked; return rerender(true); }
+  if (ac === 'showDemo'){ S.showDemo = el.checked; return rerender(true); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.dataset.form === 'login'){ entrar(); return; }
+  if (e.target.dataset.form === 'recovery'){ guardarNuevaPass(); return; }
+  if (e.target.dataset.form === 'buscar'){ const q = document.getElementById('q').value.trim(); if (!q) return; S.view = 'buscar'; S.p = {q}; S.navOpen = false; rerender(); }
+});
+window.addEventListener('unhandledrejection', e => { if (e.reason && e.reason.shown) e.preventDefault(); });
+document.addEventListener('focusout', () => { setTimeout(() => { if (S.pending) render(); }, 0); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.modal){ S.modal = null; rerender(true); } });
+
+/* ========================= exportaciones ========================= */
+async function guardarArchivo(filename, blob){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function filasExport(){
+  const procs = applyFiltros(visibleProcesos(), S.f.rep);
+  const pids = new Set(procs.map(p => p.id));
+  const exp = procs.map(p => { const c = cliente(p.clienteId); return {'Folio proceso':p.folio, 'Expediente':c.folio, 'Cliente':c.nombre, 'Teléfono cliente':fmtTel(c.telefono), 'Canal':p.canal, 'Tipo de solicitud':p.tipoSolicitud || 'Nueva', 'Fecha de solicitud':p.fechaSolicitud, 'Asesor':uname(p.asesorId), 'Responsable de validación':p.validadorId ? uname(p.validadorId) : '', 'Estatus':PEST[p.estatus][0], 'Enviado':p.enviadoEn ? fmtDT(p.enviadoEn) : '', 'Concluido':p.concluidoEn ? fmtDT(p.concluidoEn) : '', 'Observación final':p.observacionFinal || '', 'Motivo cancelación':p.motivoCancelacion || ''}; });
+  const refs = all('referencias').filter(r => pids.has(r.procesoId)).map(r => ({'Folio proceso':D.procesos[r.procesoId].folio, 'Cliente':cliente(r.clienteId).nombre, 'Tipo':TIPO_LABEL[r.tipo], 'Orden':r.orden, 'Subtipo':r.subtipo || '', 'Nombre':r.nombre, 'Teléfono':fmtTel(r.telefono), 'Empresa':r.empresa || '', 'Estatus':REST[r.estatus][0], 'Intentos':intentosDe(r.id).filter(i => i.estado === 'cerrado').length}));
+  const ints = all('intentos').filter(i => pids.has(i.procesoId) && i.estado === 'cerrado').sort((a, b) => a.fechaHora.localeCompare(b.fechaHora)).map(i => { const r = D.referencias[i.referenciaId] || {}; const row = {'Folio proceso':D.procesos[i.procesoId].folio, 'Cliente':cliente(i.clienteId).nombre, 'Referencia':r.nombre, 'Tipo':TIPO_LABEL[r.tipo] || '', 'Intento':i.numero, 'Fecha y hora':fmtDT(i.fechaHora), 'Validó':uname(i.validadorId), 'Resultado':i.resultado, 'Siguiente acción':i.accionSiguiente || (i.marcoValidada ? 'Validada' : '')}; (i.respuestasDetalle || []).forEach(d => { row[d.pregunta] = d.respuesta + (d.detalle ? ' · ' + d.detalle : ''); }); row['Comentarios'] = i.comentarios || ''; return row; });
+  const bit = all('bitacora').filter(b => pids.has(b.procesoId)).sort((a, b) => a.en.localeCompare(b.en)).map(b => ({'Fecha y hora':fmtDT(b.en), 'Usuario':uname(b.usuarioId), 'Acción':b.accion, 'Folio':(D.procesos[b.procesoId] || {}).folio || '', 'Detalle':b.detalle, 'Cambios':(b.cambios || []).map(c => c.campo + ': ' + c.antes + ' → ' + c.despues).join(' | '), 'Motivo':b.motivo}));
+  return {procs, exp, refs, ints, bit};
+}
+async function exportarExcel(){
+  if (!window.XLSX) return toast('No se cargó la librería de Excel.', 'bad');
+  const {exp, refs, ints, bit} = filasExport();
+  const wb = XLSX.utils.book_new();
+  const add = (rows, name) => { const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{'Sin datos':''}]); XLSX.utils.book_append_sheet(wb, ws, name); };
+  add(exp, 'Expedientes'); add(refs, 'Referencias'); add(ints, 'Llamadas y respuestas'); add(bit, 'Bitácora');
+  const out = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  log('Exportó reporte a Excel', {detalle:exp.length + ' procesos'});
+  await guardarArchivo('Referencias_BINCO_' + todayKey() + '.xlsx', new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+function nuevoPDF(orient){ const J = window.jspdf && window.jspdf.jsPDF; if (!J){ toast('No se cargó la librería de PDF.', 'bad'); return null; } const doc = new J({orientation:orient || 'portrait', unit:'pt', format:'letter'}); return doc; }
+function pdfHeader(doc, titulo, sub){
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text('BINCO Crédito · ' + titulo, 40, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(90); doc.text((sub || '') + '  ·  Generado ' + fmtDT(nowISO()) + ' por ' + me().nombre + '  ·  Confidencial', 40, 60); doc.setTextColor(0);
+}
+async function exportarPDFReporte(){
+  const doc = nuevoPDF('landscape'); if (!doc) return;
+  const {exp} = filasExport();
+  pdfHeader(doc, 'Reporte de validación de referencias', exp.length + ' procesos');
+  doc.autoTable({startY:74, head:[['Folio', 'Cliente', 'Canal', 'Solicitud', 'Asesor', 'Validó', 'Estatus', 'Concluido']], body:exp.map(r => [r['Folio proceso'], r['Cliente'], r['Canal'], r['Fecha de solicitud'], r['Asesor'], r['Responsable de validación'], r['Estatus'], r['Concluido']]), styles:{fontSize:8}, headStyles:{fillColor:[13, 102, 85]}});
+  log('Exportó reporte a PDF', {detalle:exp.length + ' procesos'});
+  await guardarArchivo('Reporte_Referencias_' + todayKey() + '.pdf', doc.output('blob'));
+}
+async function exportarPDFProcesos(procs, nombre){
+  const doc = nuevoPDF(); if (!doc) return;
+  procs.forEach((p, k) => {
+    if (k) doc.addPage();
+    const c = cliente(p.clienteId);
+    pdfHeader(doc, 'Validación de referencias ' + p.folio, 'Expediente ' + (c.folio || ''));
+    doc.autoTable({startY:72, theme:'plain', styles:{fontSize:9, cellPadding:2}, body:[['Cliente', c.nombre, 'Teléfono', fmtTel(c.telefono)], ['Canal', p.canal, 'Fecha de solicitud', p.fechaSolicitud], ['Asesor', uname(p.asesorId), 'Quién verifica', p.validadorId ? uname(p.validadorId) : ''], ['Estatus', PEST[p.estatus][0], 'Concluido', p.concluidoEn ? fmtDT(p.concluidoEn) : '']], columnStyles:{0:{fontStyle:'bold'}, 2:{fontStyle:'bold'}}});
+    refsDe(p.id).forEach(r => {
+      const ints = intentosDe(r.id).filter(i => i.estado === 'cerrado');
+      let y = doc.lastAutoTable.finalY + 16;
+      if (y > 700){ doc.addPage(); y = 50; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text(TIPO_LABEL[r.tipo].toUpperCase() + (r.tipo === 'personal' ? ' ' + r.orden : '') + (r.subtipo ? ' · ' + r.subtipo : '') + '  —  ' + REST[r.estatus][0], 40, y);
+      const body = [['Nombre de la referencia', r.nombre], ['Teléfono de contacto', fmtTel(r.telefono)]];
+      if (r.empresa) body.push(['Empresa', r.empresa]);
+      ints.forEach(i => {
+        body.push([{content:'Intento ' + i.numero + ' · ' + fmtDT(i.fechaHora) + ' · ' + uname(i.validadorId) + ' · ' + i.resultado, colSpan:2, styles:{fontStyle:'bold', fillColor:[232, 238, 236]}}]);
+        (i.respuestasDetalle || []).forEach(d => body.push([d.pregunta, (d.respuesta || '—') + (d.detalle ? ' · ' + d.detalle : '')]));
+        if (i.comentarios) body.push(['Comentarios', i.comentarios]);
+      });
+      if (!ints.length) body.push([{content:'Sin intentos registrados', colSpan:2}]);
+      doc.autoTable({startY:y + 6, body, styles:{fontSize:8.5, cellPadding:3}, columnStyles:{0:{cellWidth:250, textColor:[80, 80, 80]}}});
+    });
+  });
+  log('Exportó PDF de ' + nombre, {procesoId:procs.length === 1 ? procs[0].id : '', clienteId:procs[0] && procs[0].clienteId});
+  await guardarArchivo(nombre + '.pdf', doc.output('blob'));
+}
+
+/* Formato de referencias para imprimir: replica las secciones del Excel original, llenas con lo registrado */
+async function exportarFormato(pid){
+  const p = D.procesos[pid]; if (!p) return;
+  const doc = nuevoPDF('landscape'); if (!doc) return;
+  const c = cliente(p.clienteId), refs = refsDe(pid);
+  const cerr = r => intentosDe(r.id).filter(i => i.estado === 'cerrado');
+  const ultimo = r => { const l = cerr(r); return l.filter(i => i.contactado).pop() || l[l.length - 1] || null; };
+  const resp = (r, q) => { const i = ultimo(r); if (!i || !i.contactado) return ''; const d = (i.respuestasDetalle || []).find(x => x.qid === q.id); const v = d ? d.respuesta : (i.respuestas || {})[q.id]; const det = d ? d.detalle : (i.respuestas || {})[q.id + '_det']; return (v || '') + (det ? ' · ' + det : ''); };
+  const gris = [232, 238, 236], verde = [13, 102, 85];
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const encabezado = titulo => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text('BINCO Crédito · ' + titulo, 30, 34);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110); doc.text('Generado ' + fmtDT(nowISO()) + ' · Confidencial', W - 30, 34, {align:'right'}); doc.setTextColor(0);
+    doc.autoTable({startY:44, margin:{left:30, right:30}, theme:'grid', styles:{fontSize:8.5, cellPadding:3, lineColor:[170, 180, 176]},
+      body:[['CANAL:', p.canal || '', 'Fecha:', fmtD(p.fechaSolicitud), 'Folio:', p.folio || ''], ['Nombre del cliente:', c.nombre, 'Teléfono:', fmtTel(c.telefono), 'Asesor:', uname(p.asesorId)]],
+      columnStyles:{0:{fontStyle:'bold', fillColor:gris}, 2:{fontStyle:'bold', fillColor:gris}, 4:{fontStyle:'bold', fillColor:gris}}});
+  };
+  const bloque = (tipo, lista, o) => {
+    o = o || {left:30, right:30, startY:doc.lastAutoTable.finalY + 10, label:200};
+    if (!lista.length){ doc.setFontSize(9); doc.setTextColor(90); doc.text('Sin ' + TIPO_LABEL[tipo].toLowerCase() + ' capturada.', o.left, o.startY + 12); doc.setTextColor(0); return; }
+    const fila = (lbl, fn) => [lbl].concat(lista.map(fn));
+    const head = [[''].concat(lista.map(r => tipo === 'adicional' ? (r.subtipo || 'REFERENCIA ADICIONAL') : (tipo === 'personal' ? 'REFERENCIA PERSONAL ' : 'REFERENCIA LABORAL ') + r.orden))];
+    const body = [
+      fila('Quién verifica', r => { const i = ultimo(r); return i ? uname(i.validadorId) : ''; }),
+      fila('Nombre de la referencia', r => r.nombre || ''),
+      fila('Teléfono de contacto', r => fmtTel(r.telefono))
+    ];
+    if (tipo === 'laboral') body.push(fila('Empresa', r => r.empresa || ''));
+    body.push(fila('Fecha y hora de la llamada', r => { const i = ultimo(r); return i ? fmtDT(i.fechaHora) : ''; }));
+    body.push(fila('Resultado', r => { const i = ultimo(r); const n = cerr(r).length; return (i ? i.resultado + ' · ' : '') + n + ' intento' + (n === 1 ? '' : 's') + ' · ' + REST[r.estatus][0]; }));
+    CATALOGO[tipo].forEach(q => body.push(fila(qLabel(q), r => resp(r, q))));
+    body.push(fila('Comentarios', r => cerr(r).filter(i => i.comentarios).map(i => 'Intento ' + i.numero + ': ' + i.comentarios).join('\n')));
+    doc.autoTable({startY:o.startY, margin:{left:o.left, right:o.right, bottom:62}, theme:'grid', head, body, pageBreak:'avoid', rowPageBreak:'avoid',
+      styles:{fontSize:o.font || 8, cellPadding:o.pad || 3, valign:'middle', minCellHeight:o.minH || 15, lineColor:[170, 180, 176]}, headStyles:{fillColor:verde, textColor:255, halign:'center'},
+      columnStyles:{0:{cellWidth:o.label, fontStyle:'bold', textColor:[55, 60, 58], fillColor:[246, 248, 247]}}});
+  };
+  const firmas = () => {
+    const y = H - 40; doc.setDrawColor(90); doc.setFontSize(8.5);
+    [[60, 'Verificó (nombre y firma)'], [W / 2 - 110, 'Asesor comercial (nombre y firma)'], [W - 280, 'Revisó (nombre y firma)']].forEach(([x, t]) => { doc.line(x, y, x + 220, y); doc.text(t, x + 110, y + 12, {align:'center'}); });
+  };
+  encabezado('Formato de referencias');
+  bloque('personal', refs.filter(r => r.tipo === 'personal'));
+  firmas();
+  doc.addPage();
+  encabezado('Formato de referencias (continuación)');
+  const y0 = doc.lastAutoTable.finalY + 10, half = (W - 60 - 12) / 2;
+  const lado = {startY:y0, label:150, font:7.5, pad:2.5, minH:14};
+  bloque('laboral', refs.filter(r => r.tipo === 'laboral'), Object.assign({left:30, right:W - 30 - half}, lado));
+  bloque('adicional', refs.filter(r => r.tipo === 'adicional'), Object.assign({left:30 + half + 12, right:30}, lado));
+  firmas();
+  log('Descargó formato de referencias para expediente físico', {procesoId:p.id, clienteId:p.clienteId});
+  await guardarArchivo('Formato_Referencias_' + p.folio + '_' + (c.nombre || '').replace(/[^A-Za-z0-9]+/g, '_') + '.pdf', doc.output('blob'));
+}
+
+/* ========================= datos ficticios ========================= */
+function buildDemo(nowMs){
+  let seed = 20261130; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const N = ['Daniela', 'Ricardo', 'Mariana', 'Héctor', 'Sofía', 'Arturo', 'Fernanda', 'Luis', 'Gabriela', 'Óscar', 'Valeria', 'Ernesto', 'Paola', 'Iván', 'Claudia', 'Rubén', 'Andrea', 'Tomás', 'Karla', 'Emilio', 'Norma', 'Alonso'];
+  const A = ['Treviño', 'Garza', 'Villarreal', 'Leal', 'Cavazos', 'Elizondo', 'Salazar', 'Montemayor', 'Quintanilla', 'Benavides', 'Zambrano', 'Lozano', 'Guajardo', 'Ibarra', 'Chapa', 'Rentería', 'Sepúlveda', 'Tamez'];
+  const EMP = ['Manufacturas del Norte', 'Grupo Logístico Regio', 'Comercializadora Sierra Madre', 'Servicios Industriales Apodaca', 'Clínica Santa Lucía', 'Autopartes Escobedo'];
+  const COM = ['Confirma datos sin titubear.', 'Respondió con amabilidad; conoce bien al cliente.', 'Dudó al confirmar el domicilio.', 'Indica que lo conoce del trabajo.', 'Pidió que no se le llame en horario laboral.', 'Confirma que vive con sus padres.', ''];
+  let tel = 1000; const T = () => '81555' + pad(tel += 37 + Math.floor(rnd() * 40), 5);
+  const nombre = () => pick(N) + ' ' + pick(A) + ' ' + pick(A);
+  const day = 864e5, iso = ms => new Date(ms).toISOString(), dk = ms => iso(ms).slice(0, 10);
+  const out = Object.fromEntries(COLS.map(c => [c, []]));
+  const U = [['demo-ase-1', 'Laura Méndez', 'asesor'], ['demo-ase-2', 'Jorge Salinas', 'asesor'], ['demo-val-1', 'Patricia Ochoa', 'validador'], ['demo-val-2', 'Ramiro Cantú', 'validador'], ['demo-sup', 'Silvia Robles', 'supervisor']];
+  U.forEach(([id, n, r]) => out.usuarios.push({id, nombre:n, rol:r, activo:true, demo:true, creadoEn:iso(nowMs - 40 * day)}));
+  const L = (en, u, accion, o) => out.bitacora.push(Object.assign({id:'demo-log-' + out.bitacora.length, en:iso(en), usuarioId:u, realId:null, accion, entidad:'', entidadId:'', procesoId:'', clienteId:'', detalle:'', motivo:'', cambios:null, demo:true}, o));
+  const escenarios = ['completada', 'completada', 'parcial', 'en_proceso', 'en_proceso', 'segundo_intento', 'pendiente', 'pendiente', 'aclaracion', 'borrador', 'cancelado', 'completada', 'en_proceso', 'pendiente'];
+  let cliN = 0, proN = 0, intN = 0;
+  const crearProceso = (cli, esc, diasAtras, tipoSol, refsPrevias) => {
+    const ase = pick(['demo-ase-1', 'demo-ase-2']), val = pick(['demo-val-1', 'demo-val-2']);
+    const t0 = nowMs - diasAtras * day - Math.floor(rnd() * 5) * 36e5;
+    const p = {id:'demo-pro-' + (++proN), folio:'VAL-26-' + pad(proN, 4), clienteId:cli.id, canal:pick(CANALES), fechaSolicitud:dk(t0), tipoSolicitud:tipoSol, asesorId:ase, creadoPor:ase, creadoEn:iso(t0), estatus:esc, validadorId:'', demo:true};
+    L(t0, ase, 'Creó proceso de validación' + (tipoSol === 'Renovación' ? ' (renovación)' : ''), {procesoId:p.id, clienteId:cli.id, entidad:'proceso', entidadId:p.id});
+    if (esc !== 'borrador'){ p.enviadoEn = iso(t0 + 2 * 36e5); L(t0 + 2 * 36e5, ase, 'Envió a validación', {procesoId:p.id, clienteId:cli.id, detalle:'Estatus: Pendiente de validación'}); }
+    const tipos = [['personal', 1], ['personal', 2], ['personal', 3], ['laboral', 1]];
+    if (rnd() > .45) tipos.push(['adicional', 1]);
+    const refs = tipos.map(([tipo, orden], k) => {
+      const prev = refsPrevias && refsPrevias[k];
+      return {id:'demo-ref-' + p.id.slice(9) + '-' + k, procesoId:p.id, clienteId:cli.id, tipo, orden, subtipo:tipo === 'adicional' ? pick(ADIC_SUBTIPOS) : '', nombre:prev ? prev.nombre : nombre(), telefono:prev ? prev.telefono : T(), empresa:tipo === 'laboral' ? pick(EMP) : '', estatus:'pendiente', creadoEn:iso(t0), origenRefId:prev ? prev.id : '', demo:true};
+    });
+    let tt = t0 + 26 * 36e5;
+    const hoy = ['en_proceso', 'segundo_intento'].includes(esc);
+    if (hoy) tt = nowMs - 5 * 36e5;
+    const llamar = (r, contact, validar, sig) => {
+      tt += (20 + Math.floor(rnd() * 70)) * 6e4;
+      const respuestas = {}, det = [];
+      if (contact) CATALOGO[r.tipo].forEach(q => { const v = q.ops ? pick(q.ops) : 'Col. ' + pick(['Mitras Centro', 'Valle Verde', 'Las Puentes', 'Cumbres']) + ', calle ' + (100 + Math.floor(rnd() * 800)); respuestas[q.id] = v; det.push({qid:q.id, pregunta:q.label, respuesta:v, detalle:q.detalle && v === 'SI' ? 'Indica que trabaja en ' + pick(EMP) : ''}); });
+      const i = {id:'demo-int-' + (++intN), referenciaId:r.id, procesoId:p.id, clienteId:cli.id, numero:out.intentos.filter(x => x.referenciaId === r.id).length + 1, fechaHora:iso(Math.min(tt, nowMs - 6e4)), validadorId:val, estado:'cerrado', cerradoEn:iso(Math.min(tt, nowMs - 6e4) + 5 * 6e4), resultado:contact ? 'Contestó' : pick(['No contestó', 'Buzón de voz', 'No contestó']), contactado:contact, marcoValidada:validar, respuestas, respuestasDetalle:det, comentarios:contact ? pick(COM) : '', accionSiguiente:contact ? '' : sig, programadoPara:'', demo:true};
+      if (sig === 'Programar segundo intento') i.programadoPara = iso(nowMs + (2 + Math.floor(rnd() * 20)) * 36e5);
+      out.intentos.push(i);
+      L(tt, val, 'Registró intento ' + i.numero + ': ' + i.resultado, {procesoId:p.id, clienteId:cli.id, entidad:'intento', entidadId:i.id, detalle:TIPO_LABEL[r.tipo] + ' “' + r.nombre + '”'});
+      if (validar){ r.estatus = 'validada'; r.validadaEn = i.cerradoEn; r.validadaPor = val; }
+      else if (contact) r.estatus = 'en_proceso';
+      else { r.estatus = sig === 'Programar segundo intento' ? 'segundo_intento' : sig === 'Marcar como no localizable' ? 'no_localizable' : 'no_contesto'; r.programadoPara = i.programadoPara; }
+      r.ultimoIntentoEn = i.fechaHora;
+    };
+    if (['completada', 'parcial', 'en_proceso', 'segundo_intento', 'aclaracion'].includes(esc)){
+      p.validadorId = val;
+      L(t0 + 25 * 36e5, val, 'Se asignó el expediente', {procesoId:p.id, clienteId:cli.id});
+      refs.forEach((r, k) => {
+        if (esc === 'completada'){ if (rnd() > .7) llamar(r, false, false, 'No contestó'); llamar(r, true, true); }
+        else if (esc === 'parcial'){ if (k === 3){ llamar(r, false, false, 'Programar segundo intento'); llamar(r, false, false, 'Marcar como no localizable'); r.programadoPara = ''; } else llamar(r, true, true); }
+        else if (esc === 'en_proceso'){ if (k < 2) llamar(r, true, true); else if (k === 2) llamar(r, false, false, 'No contestó'); }
+        else if (esc === 'segundo_intento'){ if (k < 2) llamar(r, true, true); else llamar(r, false, false, 'Programar segundo intento'); }
+        else if (esc === 'aclaracion'){ if (k === 0) llamar(r, true, true); if (k === 1) llamar(r, false, false, 'No contestó'); }
+      });
+    }
+    if (['completada', 'parcial'].includes(esc)){ p.concluidoEn = iso(Math.min(tt + 30 * 6e4, nowMs - 6e4)); p.finalizadoPor = val; L(tt + 30 * 6e4, val, 'Finalizó validación: ' + PEST[esc][0], {procesoId:p.id, clienteId:cli.id}); }
+    if (esc === 'aclaracion'){ p.aclaracion = {texto:'El teléfono de la referencia personal 2 marca fuera de servicio. Favor de confirmar el número con el cliente.', por:val, en:iso(tt + 6e4)}; L(tt + 6e4, val, 'Solicitó aclaración al asesor', {procesoId:p.id, clienteId:cli.id, detalle:p.aclaracion.texto}); }
+    if (esc === 'cancelado'){ p.canceladoEn = iso(t0 + 5 * 36e5); p.canceladoPor = ase; p.motivoCancelacion = 'El cliente desistió de la solicitud.'; L(t0 + 5 * 36e5, ase, 'Canceló el proceso', {procesoId:p.id, clienteId:cli.id, motivo:p.motivoCancelacion}); }
+    out.procesos.push(p); out.referencias.push(...refs);
+    return {p, refs};
+  };
+  escenarios.forEach((esc, k) => {
+    const ct = nowMs - (30 - k * 2) * day;
+    const cli = {id:'demo-cli-' + (++cliN), folio:'CL-' + pad(cliN, 5), nombre:nombre(), telefono:T(), creadoPor:'demo-ase-1', creadoEn:iso(ct), demo:true};
+    out.clientes.push(cli);
+    L(ct, 'demo-ase-1', 'Creó el expediente del cliente', {clienteId:cli.id, detalle:cli.nombre});
+    if (k === 11 || k === 12){
+      const viejo = crearProceso(cli, 'completada', 200 + k, 'Nueva');
+      crearProceso(cli, esc, Math.max(1, 28 - k * 2), 'Renovación', viejo.refs);
+    } else crearProceso(cli, esc, Math.max(0.3, 28 - k * 2), 'Nueva');
+  });
+  return out;
+}
+async function cargarDemo(){
+  const d = buildDemo(Date.now());
+  for (const col of ['usuarios', 'clientes', 'procesos', 'referencias', 'intentos', 'bitacora']){
+    for (const o of d[col]){
+      if (col === 'usuarios' && D.usuarios[o.id]) continue;
+      if (S.db){ try { await S.db.collection(col).doc(o.id).set(o); } catch (e) { toast('Error al cargar datos: ' + (e.code || e.message), 'bad'); return; } }
+      D[col][o.id] = o;
+    }
+  }
+  log('Cargó expedientes ficticios de prueba', {detalle:d.procesos.length + ' procesos'});
+  rerender();
+}
+
+/* ========================= arranque ========================= */
+const COLS_DB = ['usuarios', 'clientes', 'procesos', 'referencias', 'intentos', 'bitacora', 'config'];
+function bootDemo(){
+  const d = buildDemo(Date.now());
+  COLS.forEach(c => (d[c] || []).forEach(o => { D[c][o.id] = o; }));
+  D.usuarios['demo-admin'] = {id:'demo-admin', nombre:'Administrador de prueba', rol:'admin', activo:true, demo:true, creadoEn:nowISO()};
+  S.mode = 'demo'; rerender();
+}
+function mapUsuario(r){ return {id:r.id, nombre:r.nombre, email:r.email, rol:r.rol, activo:r.activo, creadoEn:r.creado_en}; }
+async function fetchAll(t){
+  const out = [], step = 1000;
+  for (let from = 0; ; from += step){
+    const {data, error} = await S.sb.from(t).select(t === 'usuarios' ? '*' : 'id,data').order('id').range(from, from + step - 1);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < step) break;
+  }
+  return out;
+}
+async function cargarTodo(){
+  const res = await Promise.all(COLS_DB.map(fetchAll));
+  COLS_DB.forEach((t, k) => { const m = {}; res[k].forEach(r => { const o = t === 'usuarios' ? mapUsuario(r) : r.data; if (o && o.id) m[o.id] = o; }); D[t] = m; });
+}
+function suscribir(){
+  if (S.canal){ S.sb.removeChannel(S.canal); S.canal = null; }
+  let ch = S.sb.channel('binco-referencias');
+  COLS_DB.forEach(t => {
+    ch = ch.on('postgres_changes', {event:'*', schema:'public', table:t}, payload => {
+      const r = payload.new; if (!r || !r.id) return;
+      D[t][r.id] = t === 'usuarios' ? mapUsuario(r) : r.data;
+      scheduleRender();
+    });
+  });
+  S.canal = ch.subscribe(st => { if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') console.warn('Tiempo real:', st); });
+}
+async function iniciarSesion(session){
+  if (!session){
+    if (S.canal){ S.sb.removeChannel(S.canal); S.canal = null; }
+    COLS.forEach(c => { D[c] = {}; });
+    S.uid = null; S.draft = null; S.view = 'dashboard'; S.p = {}; S.f = {};
+    S.mode = 'login'; S.loginMsg = S.motivoSalida || ''; S.motivoSalida = '';
+    return rerender();
+  }
+  if (S.mode === 'live' && S.uid === session.user.id) return;
+  S.uid = session.user.id; S.myName = session.user.email || ''; S.mode = 'loading'; rerender();
+  try { await cargarTodo(); }
+  catch (e) { toast('No se pudo leer la base de datos: ' + traducirError(e), 'bad'); }
+  S.mode = 'live'; S.loginErr = ''; S.loginMsg = '';
+  suscribir(); rerender();
+}
+async function entrar(){
+  const em = document.getElementById('lg-email').value.trim(), pw = document.getElementById('lg-pass').value;
+  S.loginErr = ''; S.loginMsg = 'Verificando…'; rerender();
+  const {error} = await S.sb.auth.signInWithPassword({email:em, password:pw});
+  if (error){ S.loginMsg = ''; S.loginErr = traducirError(error); rerender(); }
+}
+async function guardarNuevaPass(){
+  const a = document.getElementById('rc-p1').value, b = document.getElementById('rc-p2').value;
+  if (a.length < 8){ S.loginErr = 'La contraseña debe tener al menos 8 caracteres.'; return rerender(); }
+  if (a !== b){ S.loginErr = 'Las contraseñas no coinciden.'; return rerender(); }
+  const {data, error} = await S.sb.auth.updateUser({password:a});
+  if (error){ S.loginErr = traducirError(error); return rerender(); }
+  S.loginErr = ''; history.replaceState(null, '', location.pathname);
+  S.mode = 'loading'; const {data:ses} = await S.sb.auth.getSession(); iniciarSesion(ses.session);
+  setTimeout(() => toast('Contraseña actualizada.'), 300);
+}
+function vigilarInactividad(minutos){
+  let ultimo = Date.now();
+  ['click', 'keydown', 'pointermove', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { ultimo = Date.now(); }, {passive:true}));
+  setInterval(() => {
+    if (S.mode === 'live' && Date.now() - ultimo > minutos * 60000){
+      S.motivoSalida = 'Tu sesión se cerró por inactividad.';
+      S.sb.auth.signOut();
+    }
+  }, 30000);
+}
+function boot(){
+  const cfg = window.BINCO_CONFIG || {};
+  if (!window.supabase || !cfg.supabaseUrl || !cfg.supabaseAnonKey || /TU_PROYECTO|TU_ANON/.test(cfg.supabaseUrl + cfg.supabaseAnonKey)) return bootDemo();
+  S.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
+  S.mode = 'loading'; render();
+  S.sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY'){ S.mode = 'recovery'; S.loginErr = ''; return setTimeout(rerender, 0); }
+    if (S.mode === 'recovery') return;
+    if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(ev)) setTimeout(() => iniciarSesion(session), 0);
+  });
+  vigilarInactividad(cfg.minutosInactividad || 30);
+}
+boot();
+</script>
+</body>
+</html>
