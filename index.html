@@ -210,12 +210,14 @@ code{font-family:var(--f-mono);font-size:12px;background:var(--surface-2);paddin
    CATÁLOGO DE PREGUNTAS — tomado de "NUEVO FORMATO DE REFERENCIAS (2).xlsx", hoja BASE
    (opciones = listas desplegables originales de cada celda)
    ========================================================= */
+// Parentesco: lo captura el asesor y validación lo confirma en la llamada (misma lista, ambos géneros)
+const PARENTESCOS = ['PAPÁ','MAMÁ','HIJO/A','HERMANO/A','PRIMO/A','CUÑADO/A','TÍO/A','ABUELO/A','SOBRINO/A','AMIGO/A','VECINO/A','OTRO'];
 const OP_TIEMPO = ['Toda la Vida','Menos de 1 año','de 1 a 2 años','de 3 a 4 años','Mas'];
 const CATALOGO = {
   personal: [
     {id:'p_dom',    label:'¿Conoce el domicilio del titular?', ops:['NO','SOLO COLONIA','SOLO MUNICIPIO','COF.DATOS SOLICITUD'], celda:'Fila 10'},
     {id:'p_tdom',   label:'¿Sabe si el domicilio es de renta, propio o familiar?', ops:['RENTA','PROPIO','FAMILIAR','NO TIENE INFORMACIÓN'], celda:'Fila 12'},
-    {id:'p_par',    label:'¿Parentesco?', ops:['PADRE','MADRE','HERMANO/A','TIO/A','SOBRINO/A','PRIMO/A','AMIGO/A','VECINO/A','HIJO/A','OTRO'], celda:'Fila 14'},
+    {id:'p_par',    label:'¿Parentesco?', ops:PARENTESCOS, celda:'Fila 14'},
     {id:'p_tiempo', label:'¿Cuánto tiempo tiene de conocerlo?', ops:OP_TIEMPO, celda:'Fila 16'},
     {id:'p_frec',   label:'¿Con qué frecuencia tienen contacto?', ops:['1 Vez a la semana','Cada 15 Días','Una Vez al Mes','Eventualmente','Diario','Otro'], celda:'Fila 18'},
     {id:'p_trab',   label:'¿Me podría confirmar a qué se dedica o en dónde trabaja?', ops:['SI','NO'], detalle:'¿Qué indicó la referencia?', celda:'Fila 20'},
@@ -691,7 +693,7 @@ function vProceso(){
   </div></div>
   <div class="work">
     <div class="reflist">${refs.map(r => { const n = intentosDe(r.id).filter(i => i.estado === 'cerrado').length; const ab = intentosDe(r.id).find(i => i.estado === 'abierto');
-      return `<button class="refitem ${r.id === S.p.refId ? 'on' : ''}" data-a="selRef" data-id="${r.id}"><div class="top"><span class="reftype">${esc(TIPO_LABEL[r.tipo])}${r.tipo === 'personal' ? ' ' + r.orden : ''}</span>${pill(REST, r.estatus)}</div><b>${esc(r.nombre || '(sin nombre)')}</b><span class="muted mono" style="font-size:12px">${full ? fmtTel(r.telefono) : maskTel(r.telefono)} · ${n} intento${n === 1 ? '' : 's'}${ab ? ' · llamada abierta' : ''}</span></button>`; }).join('')}</div>
+      return `<button class="refitem ${r.id === S.p.refId ? 'on' : ''}" data-a="selRef" data-id="${r.id}"><div class="top"><span class="reftype">${esc(TIPO_LABEL[r.tipo])}${r.tipo === 'personal' ? ' ' + r.orden : ''}</span>${pill(REST, r.estatus)}</div><b>${esc(r.nombre || '(sin nombre)')}</b>${r.parentesco ? `<span class="muted" style="font-size:12px">${esc(r.parentesco)}</span>` : ''}<span class="muted mono" style="font-size:12px">${full ? fmtTel(r.telefono) : maskTel(r.telefono)} · ${n} intento${n === 1 ? '' : 's'}${ab ? ' · llamada abierta' : ''}</span></button>`; }).join('')}</div>
     <div>${ref ? refDetalleHTML(p, ref, validable, full) : '<div class="empty">Sin referencias.</div>'}</div>
   </div>
   <div class="panel"><div class="panel-h"><h2>Historial de este proceso</h2></div>${bitacoraTabla(all('bitacora').filter(b => b.procesoId === p.id), 25)}</div>`;
@@ -717,6 +719,7 @@ function refDetalleHTML(p, ref, validable, full){
     <div class="refcard-h"><div><div class="reftype">${esc(TIPO_LABEL[ref.tipo])}${ref.subtipo ? ' · ' + esc(ref.subtipo) : ''}</div><h2 style="font-size:18px">${esc(ref.nombre || '(sin nombre)')}</h2></div>${pill(REST, ref.estatus)}</div>
     <div class="row"><span class="tel">${full ? fmtTel(ref.telefono) : maskTel(ref.telefono)}</span>${full ? `<button class="btn sm" data-a="copiar" data-t="${esc(digits(ref.telefono))}">${ico('copy')}Copiar</button>` : ''}</div>
     ${ref.empresa ? `<div class="meta"><div><span class="k">Empresa</span><span class="v">${esc(ref.empresa)}</span></div></div>` : ''}
+    ${ref.parentesco ? `<div class="meta"><div><span class="k">Parentesco que indicó el cliente</span><span class="v">${esc(ref.parentesco)}</span></div></div>` : ''}
     ${ref.programadoPara && ref.estatus === 'segundo_intento' ? `<div class="warnbox">Segundo intento programado para <b>${fmtDT(ref.programadoPara)}</b></div>` : ''}
     ${ref.estatus === 'validada' ? `<div class="infobox">Validada el ${fmtDT(ref.validadaEn)} por ${esc(uname(ref.validadaPor))}. Las respuestas registradas ya no pueden modificarse.</div>` : ''}
     ${accion}
@@ -729,7 +732,7 @@ function refDetalleHTML(p, ref, validable, full){
 function callFormHTML(ref, i){
   const R = i.respuestas || {};
   const contacto = i.resultado === 'Contestó';
-  const qs = CATALOGO[ref.tipo].map(q => `<div class="qitem"><div class="ql">${esc(qLabel(q))}${q.porConfirmar && !(D.config.preguntas && D.config.preguntas.confirmadas && D.config.preguntas.confirmadas[q.id]) ? '<span class="chip amber">Pregunta por confirmar</span>' : ''}${q.duda ? `<span class="chip amber" title="${esc(q.duda)}">Repetida en el formato</span>` : ''}</div>
+  const qs = CATALOGO[ref.tipo].map(q => `<div class="qitem"><div class="ql">${esc(qLabel(q))}${q.id === 'p_par' && ref.parentesco ? `<span class="chip">El cliente indicó: ${esc(ref.parentesco)}</span>` : ''}${q.porConfirmar && !(D.config.preguntas && D.config.preguntas.confirmadas && D.config.preguntas.confirmadas[q.id]) ? '<span class="chip amber">Pregunta por confirmar</span>' : ''}${q.duda ? `<span class="chip amber" title="${esc(q.duda)}">Repetida en el formato</span>` : ''}</div>
     ${q.tipo === 'texto' ? `<div class="fld"><textarea id="ans-${q.id}" data-ans="${q.id}" rows="2">${esc(R[q.id] || '')}</textarea></div>`
       : `<div class="opts" role="radiogroup" aria-label="${esc(qLabel(q))}">${q.ops.map(o => `<button type="button" class="opt ${R[q.id] === o ? 'on' : ''}" role="radio" aria-checked="${R[q.id] === o}" data-a="ans" data-q="${q.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`}
     ${q.detalle ? `<div class="fld"><label for="ans-${q.id}_det">${esc(q.detalle)}</label><input id="ans-${q.id}_det" data-ans="${q.id}_det" value="${esc(R[q.id + '_det'] || '')}"></div>` : ''}</div>`).join('');
@@ -754,7 +757,7 @@ function toLocalInput(iso){ if (!iso) return ''; const d = new Date(iso); return
 const PASOS = ['Datos del cliente', 'Referencias personales', 'Referencias laborales', 'Referencia adicional', 'Revisar y enviar'];
 function draftVacio(){
   return {pid:null, clienteId:null, cliente:{nombre:'', telefono:''}, canal:'', fechaSolicitud:todayKey(), tipoSolicitud:'Nueva', asesorId: rol() === 'asesor' ? me().id : '',
-    personales:[1, 2, 3].map(() => ({id:null, nombre:'', telefono:''})), laborales:[], adicional:{activo:false, id:null, subtipo:'REFERENCIA ADICIONAL', nombre:'', telefono:''}, step:0, errores:{}};
+    personales:[1, 2, 3].map(() => ({id:null, nombre:'', telefono:'', parentesco:''})), laborales:[], adicional:{activo:false, id:null, subtipo:'REFERENCIA ADICIONAL', nombre:'', telefono:''}, step:0, errores:{}};
 }
 function draftDesdeProceso(p, copiarRefs, comoNuevo){
   const c = cliente(p.clienteId);
@@ -765,7 +768,7 @@ function draftDesdeProceso(p, copiarRefs, comoNuevo){
     fechaSolicitud: comoNuevo ? todayKey() : p.fechaSolicitud, tipoSolicitud: comoNuevo ? 'Renovación' : (p.tipoSolicitud || 'Nueva'), asesorId: comoNuevo ? (rol() === 'asesor' ? me().id : p.asesorId) : p.asesorId});
   if (copiarRefs || !comoNuevo){
     const per = refs.filter(r => r.tipo === 'personal');
-    d.personales = [0, 1, 2].map(k => per[k] ? Object.assign(keep(per[k]), {nombre:per[k].nombre, telefono:per[k].telefono}) : {id:null, nombre:'', telefono:''});
+    d.personales = [0, 1, 2].map(k => per[k] ? Object.assign(keep(per[k]), {nombre:per[k].nombre, telefono:per[k].telefono, parentesco:per[k].parentesco || ''}) : {id:null, nombre:'', telefono:'', parentesco:''});
     d.laborales = refs.filter(r => r.tipo === 'laboral').map(r => Object.assign(keep(r), {nombre:r.nombre, telefono:r.telefono, empresa:r.empresa || ''}));
     const ad = refs.find(r => r.tipo === 'adicional');
     if (ad) d.adicional = Object.assign(keep(ad), {activo:true, subtipo:ad.subtipo, nombre:ad.nombre, telefono:ad.telefono});
@@ -788,8 +791,8 @@ function vNuevo(){
       <div class="fld"><label>Tipo de solicitud</label><input value="${esc(d.tipoSolicitud)}" disabled></div></div>
       ${duplicadosHTML(d)}`;
   } else if (d.step === 1){
-    body = `<p class="muted" style="margin:0">Captura las tres referencias personales que proporcionó el cliente. El parentesco y demás datos los confirma el área de validación durante la llamada.</p>
-    <div class="grid">${d.personales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia personal ${k + 1}</h3>${r.origenRefId ? '<span class="chip">Copiada de la validación anterior</span>' : ''}</div><div class="form2">${f('personales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('personales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('')}</div>`;
+    body = `<p class="muted" style="margin:0">Captura las tres referencias personales que proporcionó el cliente, con el parentesco que indicó. El área de validación lo confirma durante la llamada.</p>
+    <div class="grid">${d.personales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia personal ${k + 1}</h3>${r.origenRefId ? '<span class="chip">Copiada de la validación anterior</span>' : ''}</div><div class="form2">${f('personales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('personales.' + k + '.parentesco', 'Parentesco con el cliente', {req:1, sel:PARENTESCOS})}${f('personales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('')}</div>`;
   } else if (d.step === 2){
     body = `<p class="muted" style="margin:0">Datos del contacto en el trabajo del cliente (jefe inmediato, Recursos Humanos u otro). Puedes agregar hasta dos.</p>
     <div class="grid">${d.laborales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia laboral ${k + 1}</h3><button class="btn sm ghost" data-a="quitarLab" data-k="${k}">Quitar</button></div><div class="form2">${f('laborales.' + k + '.empresa', 'Empresa donde trabaja el cliente', {req:1})}${f('laborales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('laborales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('') || '<div class="infobox">Sin referencias laborales capturadas.</div>'}</div>
@@ -802,7 +805,7 @@ function vNuevo(){
     const line = (l, v) => `<div><span class="k">${l}</span><span class="v">${esc(v || '—')}</span></div>`;
     body = `<div class="refcard"><h3>Cliente</h3><div class="meta">${line('Nombre', d.cliente.nombre)}${line('Teléfono', fmtTel(d.cliente.telefono))}${line('Canal', d.canal)}${line('Fecha de solicitud', fmtD(d.fechaSolicitud))}${line('Asesor', uname(d.asesorId))}${line('Tipo', d.tipoSolicitud)}</div></div>
     <div class="refcard"><h3>Referencias</h3><div class="tbl-wrap"><table><thead><tr><th>Tipo</th><th>Nombre</th><th>Teléfono</th></tr></thead><tbody>
-      ${d.personales.map((r, k) => `<tr><td>Personal ${k + 1}</td><td>${esc(r.nombre || '—')}</td><td class="mono">${fmtTel(r.telefono) || '—'}</td></tr>`).join('')}
+      ${d.personales.map((r, k) => `<tr><td>Personal ${k + 1}${r.parentesco ? '<br><span class="muted" style="font-size:12px">' + esc(r.parentesco) + '</span>' : ''}</td><td>${esc(r.nombre || '—')}</td><td class="mono">${fmtTel(r.telefono) || '—'}</td></tr>`).join('')}
       ${d.laborales.map((r, k) => `<tr><td>Laboral ${k + 1}<br><span class="muted" style="font-size:12px">${esc(r.empresa)}</span></td><td>${esc(r.nombre || '—')}</td><td class="mono">${fmtTel(r.telefono) || '—'}</td></tr>`).join('')}
       ${d.adicional.activo ? `<tr><td>Adicional<br><span class="muted" style="font-size:12px">${esc(d.adicional.subtipo)}</span></td><td>${esc(d.adicional.nombre || '—')}</td><td class="mono">${fmtTel(d.adicional.telefono) || '—'}</td></tr>` : ''}
     </tbody></table></div></div>
@@ -847,7 +850,7 @@ function validarDraft(d){
   if (!d.canal) E.canal = 'Selecciona el canal';
   if (!d.fechaSolicitud) E.fechaSolicitud = 'Obligatorio';
   if (!d.asesorId) E.asesorId = 'Selecciona el asesor';
-  d.personales.forEach((r, k) => { if (!r.nombre.trim()) E['personales.' + k + '.nombre'] = 'Obligatorio'; tel('personales.' + k + '.telefono', r.telefono); });
+  d.personales.forEach((r, k) => { if (!r.nombre.trim()) E['personales.' + k + '.nombre'] = 'Obligatorio'; if (!r.parentesco) E['personales.' + k + '.parentesco'] = 'Selecciona el parentesco'; tel('personales.' + k + '.telefono', r.telefono); });
   d.laborales.forEach((r, k) => { if (!r.nombre.trim()) E['laborales.' + k + '.nombre'] = 'Obligatorio'; if (!(r.empresa || '').trim()) E['laborales.' + k + '.empresa'] = 'Obligatorio'; tel('laborales.' + k + '.telefono', r.telefono); });
   if (d.adicional.activo){ if (!d.adicional.nombre.trim()) E['adicional.nombre'] = 'Obligatorio'; tel('adicional.telefono', d.adicional.telefono); if (!d.adicional.subtipo) E['adicional.subtipo'] = 'Obligatorio'; }
   const p = d.pid && D.procesos[d.pid];
@@ -902,10 +905,10 @@ async function persistirDraft(nuevoEstatus){
     if (r.id && D.referencias[r.id]){
       const o = D.referencias[r.id];
       const ch = [];
-      [['nombre', 'Nombre'], ['telefono', 'Teléfono'], ['empresa', 'Empresa'], ['subtipo', 'Tipo adicional']].forEach(([k, l]) => { const nv = k === 'telefono' ? digits(r[k]) : (r[k] || ''); if ((o[k] || '') !== nv) ch.push({campo:TIPO_LABEL[o.tipo] + ' ' + o.orden + ' · ' + l, antes:k === 'telefono' ? fmtTel(o[k]) : (o[k] || ''), despues:k === 'telefono' ? fmtTel(nv) : nv}); });
-      if (ch.length){ await put('referencias', Object.assign({}, o, {nombre:r.nombre.trim(), telefono:digits(r.telefono), empresa:r.empresa || '', subtipo:r.subtipo || '', modificadoEn:t})); cambiosP.push(...ch); }
+      [['nombre', 'Nombre'], ['telefono', 'Teléfono'], ['parentesco', 'Parentesco'], ['empresa', 'Empresa'], ['subtipo', 'Tipo adicional']].forEach(([k, l]) => { const nv = k === 'telefono' ? digits(r[k]) : (r[k] || ''); if ((o[k] || '') !== nv) ch.push({campo:TIPO_LABEL[o.tipo] + ' ' + o.orden + ' · ' + l, antes:k === 'telefono' ? fmtTel(o[k]) : (o[k] || ''), despues:k === 'telefono' ? fmtTel(nv) : nv}); });
+      if (ch.length){ await put('referencias', Object.assign({}, o, {nombre:r.nombre.trim(), telefono:digits(r.telefono), parentesco:r.parentesco || '', empresa:r.empresa || '', subtipo:r.subtipo || '', modificadoEn:t})); cambiosP.push(...ch); }
     } else {
-      const nr = {id:rid('ref'), procesoId:p.id, clienteId:cid, tipo:r.tipo, orden:r.orden, subtipo:r.tipo === 'adicional' ? r.subtipo : '', nombre:(r.nombre || '').trim(), telefono:digits(r.telefono), empresa:r.empresa || '', estatus:'pendiente', creadoEn:t, origenRefId:r.origenRefId || ''};
+      const nr = {id:rid('ref'), procesoId:p.id, clienteId:cid, tipo:r.tipo, orden:r.orden, subtipo:r.tipo === 'adicional' ? r.subtipo : '', nombre:(r.nombre || '').trim(), telefono:digits(r.telefono), parentesco:r.parentesco || '', empresa:r.empresa || '', estatus:'pendiente', creadoEn:t, origenRefId:r.origenRefId || ''};
       await put('referencias', nr);
       r.id = nr.id;
       if (!nuevo) cambiosP.push({campo:'Nueva ' + TIPO_LABEL[r.tipo].toLowerCase(), antes:'', despues:nr.nombre});
@@ -1312,7 +1315,7 @@ function filasExport(){
   const procs = applyFiltros(visibleProcesos(), S.f.rep);
   const pids = new Set(procs.map(p => p.id));
   const exp = procs.map(p => { const c = cliente(p.clienteId); return {'Folio proceso':p.folio, 'Expediente':c.folio, 'Cliente':c.nombre, 'Teléfono cliente':fmtTel(c.telefono), 'Canal':p.canal, 'Tipo de solicitud':p.tipoSolicitud || 'Nueva', 'Fecha de solicitud':p.fechaSolicitud, 'Asesor':uname(p.asesorId), 'Responsable de validación':p.validadorId ? uname(p.validadorId) : '', 'Estatus':PEST[p.estatus][0], 'Enviado':p.enviadoEn ? fmtDT(p.enviadoEn) : '', 'Concluido':p.concluidoEn ? fmtDT(p.concluidoEn) : '', 'Observación final':p.observacionFinal || '', 'Motivo cancelación':p.motivoCancelacion || ''}; });
-  const refs = all('referencias').filter(r => pids.has(r.procesoId)).map(r => ({'Folio proceso':D.procesos[r.procesoId].folio, 'Cliente':cliente(r.clienteId).nombre, 'Tipo':TIPO_LABEL[r.tipo], 'Orden':r.orden, 'Subtipo':r.subtipo || '', 'Nombre':r.nombre, 'Teléfono':fmtTel(r.telefono), 'Empresa':r.empresa || '', 'Estatus':REST[r.estatus][0], 'Intentos':intentosDe(r.id).filter(i => i.estado === 'cerrado').length}));
+  const refs = all('referencias').filter(r => pids.has(r.procesoId)).map(r => ({'Folio proceso':D.procesos[r.procesoId].folio, 'Cliente':cliente(r.clienteId).nombre, 'Tipo':TIPO_LABEL[r.tipo], 'Orden':r.orden, 'Subtipo':r.subtipo || '', 'Nombre':r.nombre, 'Teléfono':fmtTel(r.telefono), 'Parentesco (cliente)':r.parentesco || '', 'Empresa':r.empresa || '', 'Estatus':REST[r.estatus][0], 'Intentos':intentosDe(r.id).filter(i => i.estado === 'cerrado').length}));
   const ints = all('intentos').filter(i => pids.has(i.procesoId) && i.estado === 'cerrado').sort((a, b) => a.fechaHora.localeCompare(b.fechaHora)).map(i => { const r = D.referencias[i.referenciaId] || {}; const row = {'Folio proceso':D.procesos[i.procesoId].folio, 'Cliente':cliente(i.clienteId).nombre, 'Referencia':r.nombre, 'Tipo':TIPO_LABEL[r.tipo] || '', 'Intento':i.numero, 'Fecha y hora':fmtDT(i.fechaHora), 'Validó':uname(i.validadorId), 'Resultado':i.resultado, 'Siguiente acción':i.accionSiguiente || (i.marcoValidada ? 'Validada' : '')}; (i.respuestasDetalle || []).forEach(d => { row[d.pregunta] = d.respuesta + (d.detalle ? ' · ' + d.detalle : ''); }); row['Comentarios'] = i.comentarios || ''; return row; });
   const bit = all('bitacora').filter(b => pids.has(b.procesoId)).sort((a, b) => a.en.localeCompare(b.en)).map(b => ({'Fecha y hora':fmtDT(b.en), 'Usuario':uname(b.usuarioId), 'Acción':b.accion, 'Folio':(D.procesos[b.procesoId] || {}).folio || '', 'Detalle':b.detalle, 'Cambios':(b.cambios || []).map(c => c.campo + ': ' + c.antes + ' → ' + c.despues).join(' | '), 'Motivo':b.motivo}));
   return {procs, exp, refs, ints, bit};
@@ -1395,6 +1398,7 @@ async function exportarFormato(pid){
       fila('Teléfono de contacto', r => fmtTel(r.telefono))
     ];
     if (tipo === 'laboral') body.push(fila('Empresa', r => r.empresa || ''));
+    if (tipo === 'personal') body.push(fila('Parentesco que indicó el cliente', r => r.parentesco || ''));
     body.push(fila('Fecha y hora de la llamada', r => { const i = ultimo(r); return i ? fmtDT(i.fechaHora) : ''; }));
     body.push(fila('Resultado', r => { const i = ultimo(r); const n = cerr(r).length; return (i ? i.resultado + ' · ' : '') + n + ' intento' + (n === 1 ? '' : 's') + ' · ' + REST[r.estatus][0]; }));
     CATALOGO[tipo].forEach(q => body.push(fila(qLabel(q), r => resp(r, q))));
@@ -1448,7 +1452,7 @@ function buildDemo(nowMs){
     if (rnd() > .45) tipos.push(['adicional', 1]);
     const refs = tipos.map(([tipo, orden], k) => {
       const prev = refsPrevias && refsPrevias[k];
-      return {id:'demo-ref-' + p.id.slice(9) + '-' + k, procesoId:p.id, clienteId:cli.id, tipo, orden, subtipo:tipo === 'adicional' ? pick(ADIC_SUBTIPOS) : '', nombre:prev ? prev.nombre : nombre(), telefono:prev ? prev.telefono : T(), empresa:tipo === 'laboral' ? pick(EMP) : '', estatus:'pendiente', creadoEn:iso(t0), origenRefId:prev ? prev.id : '', demo:true};
+      return {id:'demo-ref-' + p.id.slice(9) + '-' + k, procesoId:p.id, clienteId:cli.id, tipo, orden, subtipo:tipo === 'adicional' ? pick(ADIC_SUBTIPOS) : '', nombre:prev ? prev.nombre : nombre(), telefono:prev ? prev.telefono : T(), parentesco:tipo === 'personal' ? (prev && prev.parentesco) || pick(PARENTESCOS.slice(0, 11)) : '', empresa:tipo === 'laboral' ? pick(EMP) : '', estatus:'pendiente', creadoEn:iso(t0), origenRefId:prev ? prev.id : '', demo:true};
     });
     let tt = t0 + 26 * 36e5;
     const hoy = ['en_proceso', 'segundo_intento'].includes(esc);
