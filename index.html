@@ -788,7 +788,7 @@ function vNuevo(){
     body = `<div class="form2">${f('cliente.nombre', 'Nombre completo del cliente', {req:1})}${f('cliente.telefono', 'Teléfono del cliente', {req:1, type:'tel'})}
       ${f('canal', 'Canal', {req:1, sel:CANALES})}${f('fechaSolicitud', 'Fecha de solicitud', {req:1, type:'date'})}
       ${rol() === 'asesor' ? `<div class="fld"><label>Asesor responsable</label><input value="${esc(me().nombre)}" disabled></div>` : `<div class="fld ${E.asesorId ? 'err' : ''}"><label for="d-asesor">Asesor responsable <span class="req">*</span></label><select id="d-asesor" data-bind="asesorId"><option value="">Selecciona…</option>${asesores.map(u => `<option value="${esc(u.id)}" ${d.asesorId === u.id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select>${E.asesorId ? `<span class="hint" style="color:var(--bad)">${esc(E.asesorId)}</span>` : ''}</div>`}
-      <div class="fld"><label>Tipo de solicitud</label><input value="${esc(d.tipoSolicitud)}" disabled></div></div>
+      ${f('tipoSolicitud', 'Tipo de solicitud', {req:1, sel:['Nueva', 'Renovación']})}</div>
       ${duplicadosHTML(d)}`;
   } else if (d.step === 1){
     body = `<p class="muted" style="margin:0">Captura las tres referencias personales que proporcionó el cliente, con el parentesco que indicó. El área de validación lo confirma durante la llamada.</p>
@@ -848,6 +848,7 @@ function validarDraft(d){
   if (!d.cliente.nombre.trim()) E['cliente.nombre'] = 'Obligatorio';
   tel('cliente.telefono', d.cliente.telefono);
   if (!d.canal) E.canal = 'Selecciona el canal';
+  if (!d.tipoSolicitud) E.tipoSolicitud = 'Selecciona el tipo de solicitud';
   if (!d.fechaSolicitud) E.fechaSolicitud = 'Obligatorio';
   if (!d.asesorId) E.asesorId = 'Selecciona el asesor';
   d.personales.forEach((r, k) => { if (!r.nombre.trim()) E['personales.' + k + '.nombre'] = 'Obligatorio'; if (!r.parentesco) E['personales.' + k + '.parentesco'] = 'Selecciona el parentesco'; tel('personales.' + k + '.telefono', r.telefono); });
@@ -887,9 +888,10 @@ async function persistirDraft(nuevoEstatus){
   if (!nuevo){
     if (p.canal !== d.canal) cambiosP.push({campo:'Canal', antes:p.canal, despues:d.canal});
     if (p.fechaSolicitud !== d.fechaSolicitud) cambiosP.push({campo:'Fecha de solicitud', antes:p.fechaSolicitud, despues:d.fechaSolicitud});
+    if ((p.tipoSolicitud || 'Nueva') !== d.tipoSolicitud) cambiosP.push({campo:'Tipo de solicitud', antes:p.tipoSolicitud || 'Nueva', despues:d.tipoSolicitud});
     if (p.asesorId !== d.asesorId) cambiosP.push({campo:'Asesor', antes:uname(p.asesorId), despues:uname(d.asesorId)});
   }
-  p = Object.assign({}, p, {canal:d.canal, fechaSolicitud:d.fechaSolicitud, asesorId:d.asesorId, modificadoEn:t});
+  p = Object.assign({}, p, {canal:d.canal, fechaSolicitud:d.fechaSolicitud, asesorId:d.asesorId, tipoSolicitud:d.tipoSolicitud, modificadoEn:t});
   if (nuevoEstatus) p.estatus = nuevoEstatus;
   if (nuevoEstatus === 'pendiente' && !p.enviadoEn) p.enviadoEn = t;
   await put('procesos', p);
