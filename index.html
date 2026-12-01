@@ -315,6 +315,8 @@ function traducirError(e){
   if (/row-level security|permission denied/i.test(m)) return 'Tu perfil no tiene permiso para esta acción.';
   if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
   if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+  if (/rate limit/i.test(m)) return 'Se alcanzó el límite de correos por hora. Revisa el último correo que recibiste o intenta en una hora; si urge, avisa al administrador.';
+  if (/expired|invalid/i.test(m) && /link|otp|token/i.test(m)) return 'El enlace ya venció o ya se usó. Pide uno nuevo al administrador.';
   if (/JWT|session/i.test(m)) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
   return m;
 }
@@ -1608,7 +1610,8 @@ function vigilarInactividad(minutos){
   }, 30000);
 }
 const HASH_INICIAL = location.hash || '';
-const VERSION_APP = 'v2026-12-01-lab';
+if (/error_code=otp_expired|error=access_denied/.test(HASH_INICIAL)) { S.loginErr = 'El enlace del correo ya venció o ya se usó. Pide al administrador que te envíe uno nuevo.'; history.replaceState(null, '', location.pathname); }
+const VERSION_APP = 'v2026-12-01-msg';
 function vigilarVersion(){
   const revisar = async () => {
     try {
