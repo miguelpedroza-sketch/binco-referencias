@@ -276,6 +276,8 @@ begin
          or (new.data->>'telefono') is distinct from (old.data->>'telefono')
          or (new.data->>'parentesco') is distinct from (old.data->>'parentesco')
          or (new.data->>'empresa')  is distinct from (old.data->>'empresa')
+         or (new.data->>'puesto') is distinct from (old.data->>'puesto')
+         or (new.data->>'observaciones') is distinct from (old.data->>'observaciones')
          or (new.data->>'subtipo')  is distinct from (old.data->>'subtipo')
          or (new.data->>'retirada') is distinct from (old.data->>'retirada') then
         raise exception 'Validación no puede modificar los datos capturados por el asesor; solicita una aclaración';

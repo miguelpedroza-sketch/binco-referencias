@@ -719,6 +719,8 @@ function refDetalleHTML(p, ref, validable, full){
     <div class="refcard-h"><div><div class="reftype">${esc(TIPO_LABEL[ref.tipo])}${ref.subtipo ? ' · ' + esc(ref.subtipo) : ''}</div><h2 style="font-size:18px">${esc(ref.nombre || '(sin nombre)')}</h2></div>${pill(REST, ref.estatus)}</div>
     <div class="row"><span class="tel">${full ? fmtTel(ref.telefono) : maskTel(ref.telefono)}</span>${full ? `<button class="btn sm" data-a="copiar" data-t="${esc(digits(ref.telefono))}">${ico('copy')}Copiar</button>` : ''}</div>
     ${ref.empresa ? `<div class="meta"><div><span class="k">Empresa</span><span class="v">${esc(ref.empresa)}</span></div></div>` : ''}
+    ${ref.puesto ? `<div class="meta"><div><span class="k">Puesto de la referencia</span><span class="v">${esc(ref.puesto)}</span></div></div>` : ''}
+    ${ref.observaciones ? `<div class="infobox"><b>Observaciones del asesor:</b> ${esc(ref.observaciones)}</div>` : ''}
     ${ref.parentesco ? `<div class="meta"><div><span class="k">Parentesco que indicó el cliente</span><span class="v">${esc(ref.parentesco)}</span></div></div>` : ''}
     ${ref.programadoPara && ref.estatus === 'segundo_intento' ? `<div class="warnbox">Segundo intento programado para <b>${fmtDT(ref.programadoPara)}</b></div>` : ''}
     ${ref.estatus === 'validada' ? `<div class="infobox">Validada el ${fmtDT(ref.validadaEn)} por ${esc(uname(ref.validadaPor))}. Las respuestas registradas ya no pueden modificarse.</div>` : ''}
@@ -769,7 +771,7 @@ function draftDesdeProceso(p, copiarRefs, comoNuevo){
   if (copiarRefs || !comoNuevo){
     const per = refs.filter(r => r.tipo === 'personal');
     d.personales = [0, 1, 2].map(k => per[k] ? Object.assign(keep(per[k]), {nombre:per[k].nombre, telefono:per[k].telefono, parentesco:per[k].parentesco || ''}) : {id:null, nombre:'', telefono:'', parentesco:''});
-    d.laborales = refs.filter(r => r.tipo === 'laboral').map(r => Object.assign(keep(r), {nombre:r.nombre, telefono:r.telefono, empresa:r.empresa || ''}));
+    d.laborales = refs.filter(r => r.tipo === 'laboral').map(r => Object.assign(keep(r), {nombre:r.nombre, telefono:r.telefono, empresa:r.empresa || '', puesto:r.puesto || '', observaciones:r.observaciones || ''}));
     const ad = refs.find(r => r.tipo === 'adicional');
     if (ad) d.adicional = Object.assign(keep(ad), {activo:true, subtipo:ad.subtipo, nombre:ad.nombre, telefono:ad.telefono});
   }
@@ -781,7 +783,7 @@ function vNuevo(){
   const E = d.errores || {};
   const steps = PASOS.map((s, k) => `<button class="step ${k < d.step ? 'done' : ''} ${k === d.step ? 'on' : ''}" data-a="paso" data-k="${k}"><div class="bar"></div><span>${k + 1}. ${s}</span></button>`).join('');
   const f = (path, lbl, opts) => { opts = opts || {}; const v = getPath(d, path) || ''; const idp = 'd-' + path.replace(/\./g, '-');
-    return `<div class="fld ${E[path] ? 'err' : ''}"><label for="${idp}">${lbl}${opts.req ? ' <span class="req">*</span>' : ''}</label>${opts.sel ? `<select id="${idp}" data-bind="${path}" ${opts.rer ? 'data-rerender="1"' : ''}><option value="">Selecciona…</option>${opts.sel.map(o => `<option ${v === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input id="${idp}" data-bind="${path}" type="${opts.type || 'text'}" value="${esc(v)}" ${opts.type === 'tel' ? 'inputmode="numeric" maxlength="14" placeholder="10 dígitos"' : ''}>`}${E[path] ? `<span class="hint" style="color:var(--bad)">${esc(E[path])}</span>` : (opts.hint ? `<span class="hint">${opts.hint}</span>` : '')}</div>`; };
+    return `<div class="fld ${E[path] ? 'err' : ''}" ${opts.full ? 'style="grid-column:1/-1"' : ''}><label for="${idp}">${lbl}${opts.req ? ' <span class="req">*</span>' : ''}</label>${opts.area ? `<textarea id="${idp}" data-bind="${path}" rows="3" placeholder="${esc(opts.ph || '')}">${esc(v)}</textarea>` : opts.sel ? `<select id="${idp}" data-bind="${path}" ${opts.rer ? 'data-rerender="1"' : ''}><option value="">Selecciona…</option>${opts.sel.map(o => `<option ${v === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input id="${idp}" data-bind="${path}" type="${opts.type || 'text'}" value="${esc(v)}" ${opts.type === 'tel' ? 'inputmode="numeric" maxlength="14" placeholder="10 dígitos"' : ''}>`}${E[path] ? `<span class="hint" style="color:var(--bad)">${esc(E[path])}</span>` : (opts.hint ? `<span class="hint">${opts.hint}</span>` : '')}</div>`; };
   let body = '';
   if (d.step === 0){
     const asesores = all('usuarios').filter(u => u.rol === 'asesor' && u.activo !== false);
@@ -795,7 +797,7 @@ function vNuevo(){
     <div class="grid">${d.personales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia personal ${k + 1}</h3>${r.origenRefId ? '<span class="chip">Copiada de la validación anterior</span>' : ''}</div><div class="form2">${f('personales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('personales.' + k + '.parentesco', 'Parentesco con el cliente', {req:1, sel:PARENTESCOS})}${f('personales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('')}</div>`;
   } else if (d.step === 2){
     body = `<p class="muted" style="margin:0">Datos del contacto en el trabajo del cliente (jefe inmediato, Recursos Humanos u otro). Puedes agregar hasta dos.</p>
-    <div class="grid">${d.laborales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia laboral ${k + 1}</h3><button class="btn sm ghost" data-a="quitarLab" data-k="${k}">Quitar</button></div><div class="form2">${f('laborales.' + k + '.empresa', 'Empresa donde trabaja el cliente', {req:1})}${f('laborales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('laborales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('') || '<div class="infobox">Sin referencias laborales capturadas.</div>'}</div>
+    <div class="grid">${d.laborales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia laboral ${k + 1}</h3><button class="btn sm ghost" data-a="quitarLab" data-k="${k}">Quitar</button></div><div class="form2">${f('laborales.' + k + '.empresa', 'Empresa donde trabaja el cliente', {req:1})}${f('laborales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('laborales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}${f('laborales.' + k + '.puesto', 'Puesto de la referencia', {hint:'Escritura libre. Ej. Jefe de almacén, Recursos Humanos'})}${f('laborales.' + k + '.observaciones', 'Observaciones', {area:1, full:1, ph:'Horario para llamar, extensión, datos que ayuden a localizarla…'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('') || '<div class="infobox">Sin referencias laborales capturadas.</div>'}</div>
     ${d.laborales.length < 2 ? `<div><button class="btn" data-a="agregarLab">${ico('plus')}Agregar referencia laboral</button></div>` : ''}`;
   } else if (d.step === 3){
     const a = d.adicional;
@@ -806,7 +808,7 @@ function vNuevo(){
     body = `<div class="refcard"><h3>Cliente</h3><div class="meta">${line('Nombre', d.cliente.nombre)}${line('Teléfono', fmtTel(d.cliente.telefono))}${line('Canal', d.canal)}${line('Fecha de solicitud', fmtD(d.fechaSolicitud))}${line('Asesor', uname(d.asesorId))}${line('Tipo', d.tipoSolicitud)}</div></div>
     <div class="refcard"><h3>Referencias</h3><div class="tbl-wrap"><table><thead><tr><th>Tipo</th><th>Nombre</th><th>Teléfono</th></tr></thead><tbody>
       ${d.personales.map((r, k) => `<tr><td>Personal ${k + 1}${r.parentesco ? '<br><span class="muted" style="font-size:12px">' + esc(r.parentesco) + '</span>' : ''}</td><td>${esc(r.nombre || '—')}</td><td class="mono">${fmtTel(r.telefono) || '—'}</td></tr>`).join('')}
-      ${d.laborales.map((r, k) => `<tr><td>Laboral ${k + 1}<br><span class="muted" style="font-size:12px">${esc(r.empresa)}</span></td><td>${esc(r.nombre || '—')}</td><td class="mono">${fmtTel(r.telefono) || '—'}</td></tr>`).join('')}
+      ${d.laborales.map((r, k) => `<tr><td>Laboral ${k + 1}<br><span class="muted" style="font-size:12px">${esc(r.empresa)}</span></td><td>${esc(r.nombre || '—')}${r.puesto ? '<br><span class="muted" style="font-size:12px">' + esc(r.puesto) + '</span>' : ''}${r.observaciones ? '<br><span class="muted" style="font-size:12px">Obs.: ' + esc(r.observaciones) + '</span>' : ''}</td><td class="mono">${fmtTel(r.telefono) || '—'}</td></tr>`).join('')}
       ${d.adicional.activo ? `<tr><td>Adicional<br><span class="muted" style="font-size:12px">${esc(d.adicional.subtipo)}</span></td><td>${esc(d.adicional.nombre || '—')}</td><td class="mono">${fmtTel(d.adicional.telefono) || '—'}</td></tr>` : ''}
     </tbody></table></div></div>
     ${Object.keys(E).length ? `<div class="badbox">Faltan datos obligatorios. Revisa los pasos marcados: ${esc([...new Set(Object.keys(E).map(k => PASOS[pasoDeCampo(k)]))].join(', '))}.</div>` : ''}
@@ -907,10 +909,10 @@ async function persistirDraft(nuevoEstatus){
     if (r.id && D.referencias[r.id]){
       const o = D.referencias[r.id];
       const ch = [];
-      [['nombre', 'Nombre'], ['telefono', 'Teléfono'], ['parentesco', 'Parentesco'], ['empresa', 'Empresa'], ['subtipo', 'Tipo adicional']].forEach(([k, l]) => { const nv = k === 'telefono' ? digits(r[k]) : (r[k] || ''); if ((o[k] || '') !== nv) ch.push({campo:TIPO_LABEL[o.tipo] + ' ' + o.orden + ' · ' + l, antes:k === 'telefono' ? fmtTel(o[k]) : (o[k] || ''), despues:k === 'telefono' ? fmtTel(nv) : nv}); });
-      if (ch.length){ await put('referencias', Object.assign({}, o, {nombre:r.nombre.trim(), telefono:digits(r.telefono), parentesco:r.parentesco || '', empresa:r.empresa || '', subtipo:r.subtipo || '', modificadoEn:t})); cambiosP.push(...ch); }
+      [['nombre', 'Nombre'], ['telefono', 'Teléfono'], ['parentesco', 'Parentesco'], ['empresa', 'Empresa'], ['puesto', 'Puesto'], ['observaciones', 'Observaciones'], ['subtipo', 'Tipo adicional']].forEach(([k, l]) => { const nv = k === 'telefono' ? digits(r[k]) : (r[k] || ''); if ((o[k] || '') !== nv) ch.push({campo:TIPO_LABEL[o.tipo] + ' ' + o.orden + ' · ' + l, antes:k === 'telefono' ? fmtTel(o[k]) : (o[k] || ''), despues:k === 'telefono' ? fmtTel(nv) : nv}); });
+      if (ch.length){ await put('referencias', Object.assign({}, o, {nombre:r.nombre.trim(), telefono:digits(r.telefono), parentesco:r.parentesco || '', empresa:r.empresa || '', puesto:r.puesto || '', observaciones:r.observaciones || '', subtipo:r.subtipo || '', modificadoEn:t})); cambiosP.push(...ch); }
     } else {
-      const nr = {id:rid('ref'), procesoId:p.id, clienteId:cid, tipo:r.tipo, orden:r.orden, subtipo:r.tipo === 'adicional' ? r.subtipo : '', nombre:(r.nombre || '').trim(), telefono:digits(r.telefono), parentesco:r.parentesco || '', empresa:r.empresa || '', estatus:'pendiente', creadoEn:t, origenRefId:r.origenRefId || ''};
+      const nr = {id:rid('ref'), procesoId:p.id, clienteId:cid, tipo:r.tipo, orden:r.orden, subtipo:r.tipo === 'adicional' ? r.subtipo : '', nombre:(r.nombre || '').trim(), telefono:digits(r.telefono), parentesco:r.parentesco || '', empresa:r.empresa || '', puesto:r.puesto || '', observaciones:r.observaciones || '', estatus:'pendiente', creadoEn:t, origenRefId:r.origenRefId || ''};
       await put('referencias', nr);
       r.id = nr.id;
       if (!nuevo) cambiosP.push({campo:'Nueva ' + TIPO_LABEL[r.tipo].toLowerCase(), antes:'', despues:nr.nombre});
@@ -1172,7 +1174,7 @@ async function handle(a, el, ev){
     }
     case 'usarCliente': { const c = D.clientes[id]; S.draft.clienteId = id; S.draft.cliente = {nombre:c.nombre, telefono:c.telefono}; if (procesosDe(id).length) S.draft.tipoSolicitud = 'Renovación'; return rerender(true); }
     case 'paso': { const k = +el.dataset.k; if (k < 0 || k > 4) return; S.draft.step = k; if (k === 4) S.draft.errores = validarDraft(S.draft); return rerender(); }
-    case 'agregarLab': S.draft.laborales.push({id:null, nombre:'', telefono:'', empresa:''}); return rerender(true);
+    case 'agregarLab': S.draft.laborales.push({id:null, nombre:'', telefono:'', empresa:'', puesto:'', observaciones:''}); return rerender(true);
     case 'quitarLab': S.draft.laborales.splice(+el.dataset.k, 1); return rerender(true);
     case 'descartar': S.draft = null; return go('dashboard');
     case 'guardarBorrador': { const p = await persistirDraft(); log('Guardó borrador', {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:p.clienteId}); toast('Borrador guardado (' + p.folio + ').'); return rerender(true); }
@@ -1317,7 +1319,7 @@ function filasExport(){
   const procs = applyFiltros(visibleProcesos(), S.f.rep);
   const pids = new Set(procs.map(p => p.id));
   const exp = procs.map(p => { const c = cliente(p.clienteId); return {'Folio proceso':p.folio, 'Expediente':c.folio, 'Cliente':c.nombre, 'Teléfono cliente':fmtTel(c.telefono), 'Canal':p.canal, 'Tipo de solicitud':p.tipoSolicitud || 'Nueva', 'Fecha de solicitud':p.fechaSolicitud, 'Asesor':uname(p.asesorId), 'Responsable de validación':p.validadorId ? uname(p.validadorId) : '', 'Estatus':PEST[p.estatus][0], 'Enviado':p.enviadoEn ? fmtDT(p.enviadoEn) : '', 'Concluido':p.concluidoEn ? fmtDT(p.concluidoEn) : '', 'Observación final':p.observacionFinal || '', 'Motivo cancelación':p.motivoCancelacion || ''}; });
-  const refs = all('referencias').filter(r => pids.has(r.procesoId)).map(r => ({'Folio proceso':D.procesos[r.procesoId].folio, 'Cliente':cliente(r.clienteId).nombre, 'Tipo':TIPO_LABEL[r.tipo], 'Orden':r.orden, 'Subtipo':r.subtipo || '', 'Nombre':r.nombre, 'Teléfono':fmtTel(r.telefono), 'Parentesco (cliente)':r.parentesco || '', 'Empresa':r.empresa || '', 'Estatus':REST[r.estatus][0], 'Intentos':intentosDe(r.id).filter(i => i.estado === 'cerrado').length}));
+  const refs = all('referencias').filter(r => pids.has(r.procesoId)).map(r => ({'Folio proceso':D.procesos[r.procesoId].folio, 'Cliente':cliente(r.clienteId).nombre, 'Tipo':TIPO_LABEL[r.tipo], 'Orden':r.orden, 'Subtipo':r.subtipo || '', 'Nombre':r.nombre, 'Teléfono':fmtTel(r.telefono), 'Parentesco (cliente)':r.parentesco || '', 'Empresa':r.empresa || '', 'Puesto':r.puesto || '', 'Observaciones del asesor':r.observaciones || '', 'Estatus':REST[r.estatus][0], 'Intentos':intentosDe(r.id).filter(i => i.estado === 'cerrado').length}));
   const ints = all('intentos').filter(i => pids.has(i.procesoId) && i.estado === 'cerrado').sort((a, b) => a.fechaHora.localeCompare(b.fechaHora)).map(i => { const r = D.referencias[i.referenciaId] || {}; const row = {'Folio proceso':D.procesos[i.procesoId].folio, 'Cliente':cliente(i.clienteId).nombre, 'Referencia':r.nombre, 'Tipo':TIPO_LABEL[r.tipo] || '', 'Intento':i.numero, 'Fecha y hora':fmtDT(i.fechaHora), 'Validó':uname(i.validadorId), 'Resultado':i.resultado, 'Siguiente acción':i.accionSiguiente || (i.marcoValidada ? 'Validada' : '')}; (i.respuestasDetalle || []).forEach(d => { row[d.pregunta] = d.respuesta + (d.detalle ? ' · ' + d.detalle : ''); }); row['Comentarios'] = i.comentarios || ''; return row; });
   const bit = all('bitacora').filter(b => pids.has(b.procesoId)).sort((a, b) => a.en.localeCompare(b.en)).map(b => ({'Fecha y hora':fmtDT(b.en), 'Usuario':uname(b.usuarioId), 'Acción':b.accion, 'Folio':(D.procesos[b.procesoId] || {}).folio || '', 'Detalle':b.detalle, 'Cambios':(b.cambios || []).map(c => c.campo + ': ' + c.antes + ' → ' + c.despues).join(' | '), 'Motivo':b.motivo}));
   return {procs, exp, refs, ints, bit};
@@ -1399,7 +1401,7 @@ async function exportarFormato(pid){
       fila('Nombre de la referencia', r => r.nombre || ''),
       fila('Teléfono de contacto', r => fmtTel(r.telefono))
     ];
-    if (tipo === 'laboral') body.push(fila('Empresa', r => r.empresa || ''));
+    if (tipo === 'laboral'){ body.push(fila('Empresa', r => r.empresa || '')); body.push(fila('Puesto de la referencia', r => r.puesto || '')); body.push(fila('Observaciones del asesor', r => r.observaciones || '')); }
     if (tipo === 'personal') body.push(fila('Parentesco que indicó el cliente', r => r.parentesco || ''));
     body.push(fila('Fecha y hora de la llamada', r => { const i = ultimo(r); return i ? fmtDT(i.fechaHora) : ''; }));
     body.push(fila('Resultado', r => { const i = ultimo(r); const n = cerr(r).length; return (i ? i.resultado + ' · ' : '') + n + ' intento' + (n === 1 ? '' : 's') + ' · ' + REST[r.estatus][0]; }));
@@ -1606,6 +1608,22 @@ function vigilarInactividad(minutos){
   }, 30000);
 }
 const HASH_INICIAL = location.hash || '';
+const VERSION_APP = 'v2026-12-01-lab';
+function vigilarVersion(){
+  const revisar = async () => {
+    try {
+      const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text();
+      if (t && t.includes('VERSION_APP') && !t.includes("'" + VERSION_APP + "'") && !document.getElementById('aviso-version')){
+        const d = document.createElement('div'); d.id = 'aviso-version'; d.className = 'toast'; d.style.bottom = 'calc(70px + env(safe-area-inset-bottom,0px))';
+        d.innerHTML = 'Hay una versión nueva de la aplicación. <button class="btn sm" style="margin-left:8px">Actualizar</button>';
+        d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now(); };
+        document.body.appendChild(d);
+      }
+    } catch (e) {}
+  };
+  setTimeout(revisar, 20000); setInterval(revisar, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar(); });
+}
 function boot(){
   const cfg = window.BINCO_CONFIG || {};
   S.invitacion = /type=invite/.test(HASH_INICIAL);
@@ -1620,6 +1638,7 @@ function boot(){
     if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(ev)) setTimeout(() => iniciarSesion(session), 0);
   });
   vigilarInactividad(cfg.minutosInactividad || 30);
+  vigilarVersion();
 }
 boot();
 </script>
