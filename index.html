@@ -474,7 +474,7 @@ function gateHTML(){
     <button class="btn ghost" type="button" data-a="olvide">Olvidé mi contraseña</button>
     <p class="muted" style="font-size:12px;margin:0">Información confidencial de BINCO Crédito. El acceso queda registrado.</p></form></div>`;
   if (S.mode === 'recovery') return `<div class="gate"><form class="panel login" data-form="recovery">${marca}
-    <h1>Nueva contraseña</h1>
+    <h1>${S.invitacion ? 'Bienvenida(o): crea tu contraseña' : 'Nueva contraseña'}</h1>${S.invitacion ? '<p class="muted" style="margin:0">Esta será tu contraseña para entrar a BINCO Referencias.</p>' : ''}
     <div class="fld"><label for="rc-p1">Nueva contraseña</label><input id="rc-p1" type="password" autocomplete="new-password" minlength="8" required><span class="hint">Mínimo 8 caracteres.</span></div>
     <div class="fld"><label for="rc-p2">Confirma la contraseña</label><input id="rc-p2" type="password" autocomplete="new-password" minlength="8" required></div>
     ${S.loginErr ? `<div class="badbox">${esc(S.loginErr)}</div>` : ''}
@@ -1571,7 +1571,7 @@ async function guardarNuevaPass(){
   if (a !== b){ S.loginErr = 'Las contraseñas no coinciden.'; return rerender(); }
   const {data, error} = await S.sb.auth.updateUser({password:a});
   if (error){ S.loginErr = traducirError(error); return rerender(); }
-  S.loginErr = ''; history.replaceState(null, '', location.pathname);
+  S.loginErr = ''; S.contrasenaLista = true; history.replaceState(null, '', location.pathname);
   S.mode = 'loading'; const {data:ses} = await S.sb.auth.getSession(); iniciarSesion(ses.session);
   setTimeout(() => toast('Contraseña actualizada.'), 300);
 }
@@ -1599,14 +1599,18 @@ function vigilarInactividad(minutos){
     }
   }, 30000);
 }
+const HASH_INICIAL = location.hash || '';
 function boot(){
   const cfg = window.BINCO_CONFIG || {};
+  S.invitacion = /type=invite/.test(HASH_INICIAL);
+  const pideContrasena = S.invitacion || /type=recovery/.test(HASH_INICIAL);
   if (!window.supabase || !cfg.supabaseUrl || !cfg.supabaseAnonKey || /TU_PROYECTO|TU_ANON/.test(cfg.supabaseUrl + cfg.supabaseAnonKey)) return bootDemo();
   S.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
   S.mode = 'loading'; render();
   S.sb.auth.onAuthStateChange((ev, session) => {
     if (ev === 'PASSWORD_RECOVERY'){ S.mode = 'recovery'; S.loginErr = ''; return setTimeout(rerender, 0); }
     if (S.mode === 'recovery') return;
+    if (pideContrasena && session && !S.contrasenaLista){ S.mode = 'recovery'; S.loginErr = ''; return setTimeout(rerender, 0); }
     if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(ev)) setTimeout(() => iniciarSesion(session), 0);
   });
   vigilarInactividad(cfg.minutosInactividad || 30);
