@@ -476,7 +476,16 @@ function gateHTML(){
     ${S.loginErr ? `<div class="badbox">${esc(S.loginErr)}</div>` : ''}${S.loginMsg ? `<div class="infobox">${esc(S.loginMsg)}</div>` : ''}
     <button class="btn pri" type="submit">Entrar</button>
     <button class="btn ghost" type="button" data-a="olvide">Olvidé mi contraseña</button>
+    ${(window.BINCO_CONFIG || {}).codigosPorCorreo ? '<button class="btn ghost" type="button" data-a="tengoCodigo" data-tipo="invite">Tengo un código de invitación</button>' : ''}
     <p class="muted" style="font-size:12px;margin:0">Información confidencial de BINCO Crédito. El acceso queda registrado.</p></form></div>`;
+  if (S.mode === 'codigo') return `<div class="gate"><form class="panel login" data-form="codigo">${marca}
+    <h1>${S.codigoTipo === 'invite' ? 'Activa tu cuenta' : 'Recupera tu contraseña'}</h1>
+    <p class="muted" style="margin:0">Escribe tu correo y el código de 6 dígitos que te llegó en el correo de Supabase. El código sirve aunque el enlace del correo aparezca como vencido.</p>
+    <div class="fld"><label for="cd-email">Correo</label><input id="cd-email" type="email" autocomplete="username" value="${esc(S.codigoEmail || '')}" required></div>
+    <div class="fld"><label for="cd-code">Código de 6 dígitos</label><input id="cd-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required style="font-family:var(--f-mono);font-size:20px;letter-spacing:.3em"></div>
+    ${S.loginErr ? `<div class="badbox">${esc(S.loginErr)}</div>` : ''}${S.loginMsg ? `<div class="infobox">${esc(S.loginMsg)}</div>` : ''}
+    <button class="btn pri" type="submit">Verificar código</button>
+    <button class="btn ghost" type="button" data-a="volverLogin">← Volver a iniciar sesión</button></form></div>`;
   if (S.mode === 'recovery') return `<div class="gate"><form class="panel login" data-form="recovery">${marca}
     <h1>${S.invitacion ? 'Bienvenida(o): crea tu contraseña' : 'Nueva contraseña'}</h1>${S.invitacion ? '<p class="muted" style="margin:0">Esta será tu contraseña para entrar a BINCO Referencias.</p>' : ''}
     <div class="fld"><label for="rc-p1">Nueva contraseña</label><input id="rc-p1" type="password" autocomplete="new-password" minlength="8" required><span class="hint">Mínimo 8 caracteres.</span></div>
@@ -1247,9 +1256,13 @@ async function handle(a, el, ev){
       const em = (document.getElementById('lg-email') || {}).value || '';
       if (!em.trim()){ S.loginErr = 'Escribe tu correo y vuelve a pulsar “Olvidé mi contraseña”.'; S.loginMsg = ''; return rerender(); }
       const {error} = await S.sb.auth.resetPasswordForEmail(em.trim(), {redirectTo: location.origin + location.pathname});
-      S.loginErr = error ? traducirError(error) : ''; S.loginMsg = error ? '' : 'Si el correo está registrado, te llegará un enlace para crear una nueva contraseña.';
+      const conCodigo = !!(window.BINCO_CONFIG || {}).codigosPorCorreo;
+      S.loginErr = error ? traducirError(error) : ''; S.loginMsg = error ? '' : (conCodigo ? 'Si el correo está registrado, te llegará un correo con un código de 6 dígitos. Escríbelo aquí.' : 'Si el correo está registrado, te llegará un correo de Supabase (“Reset Your Password”). Ábrelo en la siguiente hora: el enlace vence en 60 minutos y solo sirve una vez.');
+      if (!error && conCodigo){ S.mode = 'codigo'; S.codigoTipo = 'recovery'; S.codigoEmail = em.trim(); }
       return rerender();
     }
+    case 'tengoCodigo': { S.mode = 'codigo'; S.codigoTipo = el.dataset.tipo || 'recovery'; S.codigoEmail = ((document.getElementById('lg-email') || {}).value || '').trim(); S.loginErr = ''; S.loginMsg = ''; return rerender(); }
+    case 'volverLogin': { S.mode = 'login'; S.loginErr = ''; S.loginMsg = ''; return rerender(); }
     case 'cambiarPass': return openModal('Cambiar contraseña', `<div class="grid"><div class="fld"><label for="m-p1">Nueva contraseña</label><input id="m-p1" type="password" autocomplete="new-password" minlength="8"><span class="hint">Mínimo 8 caracteres.</span></div><div class="fld"><label for="m-p2">Confirma la contraseña</label><input id="m-p2" type="password" autocomplete="new-password"></div></div>`, 'Guardar', async () => {
       const a = document.getElementById('m-p1').value, b = document.getElementById('m-p2').value;
       if (a.length < 8){ S.modal.err = 'La contraseña debe tener al menos 8 caracteres.'; return rerender(true); }
@@ -1303,6 +1316,7 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.dataset.form === 'login'){ entrar(); return; }
+  if (e.target.dataset.form === 'codigo'){ verificarCodigo(); return; }
   if (e.target.dataset.form === 'recovery'){ guardarNuevaPass(); return; }
   if (e.target.dataset.form === 'buscar'){ const q = document.getElementById('q').value.trim(); if (!q) return; S.view = 'buscar'; S.p = {q}; S.navOpen = false; rerender(); }
 });
@@ -1575,6 +1589,22 @@ async function entrar(){
   const {error} = await S.sb.auth.signInWithPassword({email:em, password:pw});
   if (error){ S.loginMsg = ''; S.loginErr = traducirError(error); rerender(); }
 }
+async function verificarCodigo(){
+  const em = document.getElementById('cd-email').value.trim(), code = document.getElementById('cd-code').value.replace(/\s/g, '');
+  if (!em || !code){ S.loginErr = 'Escribe tu correo y el código.'; return rerender(); }
+  S.loginErr = ''; S.loginMsg = 'Verificando…'; S.codigoEmail = em; rerender();
+  S.pideContrasena = true; S.invitacion = S.codigoTipo === 'invite';
+  const tipos = S.codigoTipo === 'invite' ? ['invite', 'recovery'] : ['recovery', 'invite'];
+  let error = null;
+  for (const type of tipos){
+    const r = await S.sb.auth.verifyOtp({email:em, token:code, type});
+    error = r.error;
+    if (!error){ S.mode = 'recovery'; S.loginMsg = ''; return rerender(); }
+  }
+  S.pideContrasena = false; S.loginMsg = '';
+  S.loginErr = /expired|invalid/i.test(String(error && error.message)) ? 'El código no es válido o ya venció. Pide uno nuevo con “Olvidé mi contraseña”.' : traducirError(error);
+  rerender();
+}
 async function guardarNuevaPass(){
   const a = document.getElementById('rc-p1').value, b = document.getElementById('rc-p2').value;
   if (a.length < 8){ S.loginErr = 'La contraseña debe tener al menos 8 caracteres.'; return rerender(); }
@@ -1611,7 +1641,7 @@ function vigilarInactividad(minutos){
 }
 const HASH_INICIAL = location.hash || '';
 if (/error_code=otp_expired|error=access_denied/.test(HASH_INICIAL)) { S.loginErr = 'El enlace del correo ya venció o ya se usó. Pide al administrador que te envíe uno nuevo.'; history.replaceState(null, '', location.pathname); }
-const VERSION_APP = 'v2026-12-01-msg';
+const VERSION_APP = 'v2026-12-02-codigo';
 function vigilarVersion(){
   const revisar = async () => {
     try {
@@ -1630,14 +1660,14 @@ function vigilarVersion(){
 function boot(){
   const cfg = window.BINCO_CONFIG || {};
   S.invitacion = /type=invite/.test(HASH_INICIAL);
-  const pideContrasena = S.invitacion || /type=recovery/.test(HASH_INICIAL);
+  S.pideContrasena = S.invitacion || /type=recovery/.test(HASH_INICIAL);
   if (!window.supabase || !cfg.supabaseUrl || !cfg.supabaseAnonKey || /TU_PROYECTO|TU_ANON/.test(cfg.supabaseUrl + cfg.supabaseAnonKey)) return bootDemo();
   S.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
   S.mode = 'loading'; render();
   S.sb.auth.onAuthStateChange((ev, session) => {
     if (ev === 'PASSWORD_RECOVERY'){ S.mode = 'recovery'; S.loginErr = ''; return setTimeout(rerender, 0); }
-    if (S.mode === 'recovery') return;
-    if (pideContrasena && session && !S.contrasenaLista){ S.mode = 'recovery'; S.loginErr = ''; return setTimeout(rerender, 0); }
+    if (S.mode === 'recovery' || S.mode === 'codigo') return;
+    if (S.pideContrasena && session && !S.contrasenaLista){ S.mode = 'recovery'; S.loginErr = ''; return setTimeout(rerender, 0); }
     if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(ev)) setTimeout(() => iniciarSesion(session), 0);
   });
   vigilarInactividad(cfg.minutosInactividad || 30);
