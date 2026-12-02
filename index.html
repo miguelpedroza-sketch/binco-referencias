@@ -683,7 +683,6 @@ function vProceso(){
   if (validable && p.validadorId !== me().id) acts.push(`<button class="btn" data-a="tomar" data-id="${p.id}">${p.validadorId ? 'Reasignarme' : 'Asignarme este expediente'}</button>`);
   if (validable) acts.push(`<button class="btn warn" data-a="pedirAcl" data-id="${p.id}">Solicitar aclaración</button>`);
   if (validable) acts.push(`<button class="btn pri" data-a="finalizar" data-id="${p.id}" ${listoParaFinalizar(p) ? '' : 'disabled title="Todas las referencias deben estar validadas o marcadas como no localizables"'}>Finalizar validación</button>`);
-  if (p.estatus === 'cancelado' && isAdmin()) acts.push(`<button class="btn warn" data-a="reactivar" data-id="${p.id}">Reactivar</button>`);
   if (!CERRADOS.includes(p.estatus) && (verTodo() || (esAsesorDueño && ['borrador', 'pendiente'].includes(p.estatus)))) acts.push(`<button class="btn bad" data-a="cancelar" data-id="${p.id}">Cancelar</button>`);
   acts.push(`<button class="btn" data-a="formato" data-id="${p.id}">${ico('dl')}Descargar formato de referencias</button>`);
   acts.push(`<button class="btn" data-a="pdfProc" data-id="${p.id}">${ico('dl')}PDF con historial</button>`);
@@ -725,7 +724,7 @@ function refDetalleHTML(p, ref, validable, full){
   let accion = '';
   if (validable && ref.estatus !== 'validada'){
     if (!abierto) accion = `<button class="btn pri" data-a="iniciarLlamada" data-id="${ref.id}">${ico('phone')}Iniciar llamada (intento ${cerrados.length + 1})</button>`;
-    else if (!mioAbierto) accion = `<div class="infobox">Llamada en curso registrada por ${esc(uname(abierto.validadorId))} desde ${fmtDT(abierto.fechaHora)}.${verTodo() ? ` <button class="btn sm warn" style="margin-left:8px" data-a="liberarLlamada" data-id="${abierto.id}">Liberar llamada</button>` : ' Pide a un supervisor o administrador que la libere si esa persona no la va a terminar.'}</div>`;
+    else if (!mioAbierto) accion = `<div class="infobox">Llamada en curso registrada por ${esc(uname(abierto.validadorId))} desde ${fmtDT(abierto.fechaHora)}.</div>`;
   }
   return `<div class="panel" style="display:flex;flex-direction:column;gap:14px">
     <div class="refcard-h"><div><div class="reftype">${esc(TIPO_LABEL[ref.tipo])}${ref.subtipo ? ' · ' + esc(ref.subtipo) : ''}</div><h2 style="font-size:18px">${esc(ref.nombre || '(sin nombre)')}</h2></div>${pill(REST, ref.estatus)}</div>
@@ -955,7 +954,6 @@ function vBandeja(){
   const refs = all('referencias').filter(r => pids.has(r.procesoId));
   const tabs = {
     nuevos:['Expedientes nuevos', procs.filter(p => p.estatus === 'pendiente'), 'p'],
-    enproceso:['En proceso', procs.filter(p => ['en_proceso', 'segundo_intento'].includes(p.estatus)), 'p'],
     llamar:['Pendientes de llamada', refs.filter(r => activos.has(r.procesoId) && ['pendiente', 'en_proceso'].includes(r.estatus)), 'r'],
     no_contesto:['No contestadas', refs.filter(r => activos.has(r.procesoId) && r.estatus === 'no_contesto'), 'r'],
     segundo:['Segundo intento', refs.filter(r => activos.has(r.procesoId) && r.estatus === 'segundo_intento'), 'r'],
@@ -1223,32 +1221,6 @@ async function handle(a, el, ev){
         const est = nl ? 'parcial' : 'completada'; const obs = mval('m-obs');
         await put('procesos', Object.assign({}, p, {estatus:est, concluidoEn:nowISO(), validadorId:p.validadorId || me().id, finalizadoPor:me().id, observacionFinal:obs}));
         log('Finalizó validación: ' + PEST[est][0], {entidad:'proceso', entidadId:id, procesoId:id, clienteId:p.clienteId, detalle:obs}); S.modal = null; toast('Validación finalizada.'); rerender(true); });
-    }
-    case 'liberarLlamada': {
-      const i = D.intentos[id]; const ref = D.referencias[i.referenciaId];
-      return openModal('Liberar llamada abierta', `<p>La llamada a <b>${esc(ref.nombre)}</b> está abierta a nombre de <b>${esc(uname(i.validadorId))}</b> desde ${fmtDT(i.fechaHora)}.</p><p class="muted">Se registrará como intento “Llamada liberada”, conservando lo que se haya capturado, y la referencia quedará disponible para que otra persona llame.</p><div class="fld"><label for="m-lib">Motivo <span class="req">*</span></label><input id="m-lib" placeholder="Ej. La llamada la continuará Angela"></div>`, 'Liberar llamada', async () => {
-        const mo = mval('m-lib'); if (!mo){ S.modal.err = 'Escribe el motivo.'; return rerender(true); }
-        const cur = D.intentos[id];
-        await put('intentos', Object.assign({}, cur, {estado:'cerrado', resultado:'Llamada liberada', contactado:false, marcoValidada:false, accionSiguiente:'Liberada por ' + me().nombre, liberadoPor:me().id, motivoLiberacion:mo, comentarios:[cur.comentarios, 'Liberada: ' + mo].filter(Boolean).join(' · '), respuestasDetalle:[]}));
-        const r0 = D.referencias[cur.referenciaId];
-        const previos = intentosDe(r0.id).filter(x => x.estado === 'cerrado' && x.id !== id && x.resultado !== 'Llamada liberada');
-        await put('referencias', Object.assign({}, r0, {estatus: previos.length ? 'no_contesto' : 'pendiente'}));
-        log('Liberó llamada abierta de ' + uname(cur.validadorId), {entidad:'intento', entidadId:id, procesoId:cur.procesoId, clienteId:cur.clienteId, detalle:'Referencia: ' + r0.nombre, motivo:mo});
-        const pp = D.procesos[cur.procesoId]; const nuevo = estatusDerivado(pp);
-        if (nuevo !== pp.estatus) await put('procesos', Object.assign({}, pp, {estatus:nuevo}));
-        S.modal = null; rerender(true); toast('Llamada liberada. La referencia ya está disponible.');
-      }, 'warn');
-    }
-    case 'reactivar': {
-      const p = D.procesos[id];
-      const destino = !p.enviadoEn ? 'borrador' : estatusDerivado(Object.assign({}, p, {estatus:'en_proceso'}));
-      return openModal('Reactivar ' + p.folio, `<p>El proceso se canceló el ${fmtDT(p.canceladoEn)} por ${esc(uname(p.canceladoPor))}. Motivo: “${esc(p.motivoCancelacion || '')}”.</p><p>Regresará al estatus <b>${esc(PEST[destino][0])}</b> con sus referencias, llamadas y respuestas. La cancelación queda en el historial.</p><div class="fld"><label for="m-rea">Motivo de la reactivación <span class="req">*</span></label><textarea id="m-rea" rows="3"></textarea></div>`, 'Reactivar', async () => {
-        const mo = mval('m-rea'); if (!mo){ S.modal.err = 'Escribe el motivo.'; return rerender(true); }
-        const hist = (p.cancelaciones || []).concat([{canceladoEn:p.canceladoEn, canceladoPor:p.canceladoPor, motivo:p.motivoCancelacion, reactivadoEn:nowISO(), reactivadoPor:me().id, motivoReactivacion:mo}]);
-        await put('procesos', Object.assign({}, p, {estatus:destino, cancelaciones:hist, canceladoEn:'', canceladoPor:'', motivoCancelacion:'', reactivadoEn:nowISO(), reactivadoPor:me().id}));
-        log('Reactivó el proceso', {entidad:'proceso', entidadId:id, procesoId:id, clienteId:p.clienteId, detalle:'Estatus: ' + PEST[destino][0], motivo:mo, cambios:[{campo:'Estatus', antes:PEST.cancelado[0], despues:PEST[destino][0]}]});
-        S.modal = null; rerender(true); toast('Proceso reactivado.');
-      }, 'warn');
     }
     case 'cancelar': return openModal('Cancelar proceso', `<p>El proceso queda como Cancelado y se conserva en el historial. No se elimina.</p><div class="fld"><label for="m-mot">Motivo de la cancelación <span class="req">*</span></label><textarea id="m-mot" rows="3"></textarea></div>`, 'Cancelar proceso', async () => {
       const mo = mval('m-mot'); if (!mo){ S.modal.err = 'El motivo es obligatorio.'; return rerender(true); }
@@ -1669,7 +1641,7 @@ function vigilarInactividad(minutos){
 }
 const HASH_INICIAL = location.hash || '';
 if (/error_code=otp_expired|error=access_denied/.test(HASH_INICIAL)) { S.loginErr = 'El enlace del correo ya venció o ya se usó. Pide al administrador que te envíe uno nuevo.'; history.replaceState(null, '', location.pathname); }
-const VERSION_APP = 'v2026-12-02-reactivar';
+const VERSION_APP = 'v2026-12-02-codigo';
 function vigilarVersion(){
   const revisar = async () => {
     try {
