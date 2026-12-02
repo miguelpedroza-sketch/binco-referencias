@@ -484,9 +484,10 @@ create policy intentos_ins on public.intentos for insert to authenticated
   with check (public.mi_rol() in ('validador','admin','supervisor')
               and validador_id = auth.uid() and public.puede_ver_proceso(proceso_id));
 drop policy if exists intentos_upd on public.intentos;
+-- Quien hizo la llamada la continúa; un supervisor o administrador puede liberarla.
 create policy intentos_upd on public.intentos for update to authenticated
-  using (validador_id = auth.uid() and estado = 'abierto' and public.mi_rol() is not null)
-  with check (validador_id = auth.uid());
+  using ((validador_id = auth.uid() or public.ve_todo()) and estado = 'abierto' and public.mi_rol() is not null)
+  with check (validador_id = auth.uid() or public.ve_todo());
 
 drop policy if exists bitacora_sel on public.bitacora;
 create policy bitacora_sel on public.bitacora for select to authenticated
