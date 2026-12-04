@@ -1186,20 +1186,27 @@ function vBandeja(){
     nolocal:['No localizadas', refs.filter(r => r.estatus === 'no_localizable'), 'r'],
     incompletos:['Información incompleta', procs.filter(p => !CERRADOS.includes(p.estatus) && faltantesLocal(p).length), 'p'],
     aclaracion:['Con observaciones (aclaración)', procs.filter(p => p.estatus === 'aclaracion'), 'p'],
-    terminadas:['Validaciones terminadas', procs.filter(p => ['completada', 'parcial'].includes(p.estatus)), 'p']
+    terminadas:['Validaciones terminadas', procs.filter(p => ['completada', 'parcial'].includes(p.estatus)), 'p'],
+    todos:['Todos', procs, 'p']
   };
-  const t = tabs[S.p.tab] ? S.p.tab : 'nuevos';
+  // Al buscar por folio, nombre o teléfono se muestran los resultados de TODAS las pestañas
+  const fb = S.f.band || {};
+  const buscando = !!(fb.folio || fb.nombre || fb.tel);
+  if (buscando) tabs.busqueda = ['Resultados de la búsqueda', procs, 'p'];
+  const t = tabs[S.p.tab] ? S.p.tab : (buscando ? 'busqueda' : 'nuevos');
+  const otras = Object.entries(tabs).filter(([k, v]) => k !== t && k !== 'todos' && k !== 'busqueda' && v[1].length).map(([k, v]) => `<button class="btn sm" data-a="tab" data-k="${k}">${esc(v[0])} (${v[1].length})</button>`).join(' ');
+  const vacio = (txt) => `<tr><td colspan="8" class="empty">${txt}${otras ? `<div class="row" style="justify-content:center;margin-top:8px">Hay resultados en: ${otras}</div>` : ''}</td></tr>`;
   const [, list, kind] = tabs[t];
   const mine = S.p.soloMios;
   let rows = '';
   if (kind === 'p'){
     const l = list.filter(p => !mine || p.validadorId === me().id).sort((a, b) => (a.enviadoEn || '').localeCompare(b.enviadoEn || ''));
     rows = `<table><thead><tr><th>Folio</th><th>Cliente</th><th>Canal</th><th>Asesor</th><th>Enviado</th><th>Responsable</th><th class="num">Avance</th><th>Estatus</th></tr></thead><tbody>${l.map(p => { const rs = refsDe(p.id); const ok = rs.filter(r => ['validada', 'no_localizable'].includes(r.estatus)).length;
-      return `<tr class="click" data-a="openProc" data-id="${p.id}"><td class="mono">${esc(p.folio)}${badgeTel(p.id)}</td><td><b>${esc(cliente(p.clienteId).nombre)}</b>${t === 'incompletos' ? `<div class="muted" style="font-size:12px">${esc(faltantesLocal(p).join(' · '))}</div>` : ''}</td><td>${esc(p.canal)}</td><td>${esc(uname(p.asesorId))}</td><td>${fmtDT(p.enviadoEn)}</td><td>${esc(p.validadorId ? uname(p.validadorId) : 'Disponible')}</td><td class="num mono">${ok}/${rs.length}</td><td>${pill(PEST, p.estatus)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Sin expedientes en esta bandeja.</td></tr>'}</tbody></table>`;
+      return `<tr class="click" data-a="openProc" data-id="${p.id}"><td class="mono">${esc(p.folio)}${badgeTel(p.id)}</td><td><b>${esc(cliente(p.clienteId).nombre)}</b>${t === 'incompletos' ? `<div class="muted" style="font-size:12px">${esc(faltantesLocal(p).join(' · '))}</div>` : ''}</td><td>${esc(p.canal)}</td><td>${esc(uname(p.asesorId))}</td><td>${fmtDT(p.enviadoEn)}</td><td>${esc(p.validadorId ? uname(p.validadorId) : 'Disponible')}</td><td class="num mono">${ok}/${rs.length}</td><td>${pill(PEST, p.estatus)}</td></tr>`; }).join('') || vacio('Sin expedientes en esta pestaña.')}</tbody></table>`;
   } else {
     const l = list.filter(r => !mine || (D.procesos[r.procesoId] || {}).validadorId === me().id).sort((a, b) => (a.programadoPara || (D.procesos[a.procesoId] || {}).enviadoEn || '').localeCompare(b.programadoPara || (D.procesos[b.procesoId] || {}).enviadoEn || ''));
     rows = `<table><thead><tr><th>Folio</th><th>Cliente</th><th>Referencia</th><th>Nombre</th><th>Teléfono</th><th class="num">Intentos</th><th>${t === 'segundo' ? 'Programado' : 'Último intento'}</th><th>Estatus</th></tr></thead><tbody>${l.map(r => { const p = D.procesos[r.procesoId]; const ints = intentosDe(r.id).filter(i => i.estado === 'cerrado'); const last = ints[ints.length - 1];
-      return `<tr class="click" data-a="openProc" data-id="${p.id}" data-ref="${r.id}"><td class="mono">${esc(p.folio)}${badgeTel(p.id)}</td><td>${esc(cliente(p.clienteId).nombre)}</td><td>${esc(TIPO_LABEL[r.tipo])}</td><td>${esc(r.nombre)}</td><td class="mono">${maskTel(r.telefono)}</td><td class="num">${ints.length}</td><td>${t === 'segundo' ? fmtDT(r.programadoPara) : (last ? fmtDT(last.fechaHora) : '—')}</td><td>${pill(REST, r.estatus)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Sin referencias en esta bandeja.</td></tr>'}</tbody></table>`;
+      return `<tr class="click" data-a="openProc" data-id="${p.id}" data-ref="${r.id}"><td class="mono">${esc(p.folio)}${badgeTel(p.id)}</td><td>${esc(cliente(p.clienteId).nombre)}</td><td>${esc(TIPO_LABEL[r.tipo])}</td><td>${esc(r.nombre)}</td><td class="mono">${maskTel(r.telefono)}</td><td class="num">${ints.length}</td><td>${t === 'segundo' ? fmtDT(r.programadoPara) : (last ? fmtDT(last.fechaHora) : '—')}</td><td>${pill(REST, r.estatus)}</td></tr>`; }).join('') || vacio('Sin referencias en esta pestaña.')}</tbody></table>`;
   }
   return `<div class="head"><div><div class="eyebrow">Encargado de validación</div><h1>Bandeja de validaciones</h1><p>Abre un expediente para ver los datos que capturó el asesor y registrar cada llamada.</p></div>
     <label class="chk"><input type="checkbox" data-a-change="soloMios" ${mine ? 'checked' : ''}> Solo mis expedientes asignados</label></div>
@@ -1406,7 +1413,7 @@ async function handle(a, el, ev){
     case 'go': return go(el.dataset.v);
     case 'toggleNav': S.navOpen = !S.navOpen; return rerender(true);
     case 'kpi': { const g = el.dataset.go; if (g.startsWith('estatus:')){ S.f.exp = {estatus:g.split(':')[1]}; return go('expedientes'); } if (g.startsWith('bandeja')){ return go(puedeValidar() ? 'bandeja' : 'expedientes', {tab: g.split(':')[1] || 'llamar'}); } return go(g); }
-    case 'clearFilters': S.f[el.dataset.k] = {}; return rerender(true);
+    case 'clearFilters': S.f[el.dataset.k] = {}; if (el.dataset.k === 'band') S.p.tab = null; return rerender(true);
     case 'openCli': return go('cliente', {cid:id});
     case 'openProc': return go('proceso', {pid:id, refId:el.dataset.ref});
     case 'selRef': S.p.refId = id; return rerender(true);
@@ -1575,7 +1582,7 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.bind && S.draft){ setPath(S.draft, el.dataset.bind, el.value); guardarBorradorLocal(); if (el.dataset.rerender) rerender(true); else scheduleRender(); return; }
   if (el.dataset.bindCheck && S.draft){ setPath(S.draft, el.dataset.bindCheck, el.checked); return rerender(true); }
-  if (el.dataset.filter){ const [k, f] = el.dataset.filter.split('.'); S.f[k] = Object.assign({}, S.f[k], {[f]:el.value}); return rerender(true); }
+  if (el.dataset.filter){ const [k, f] = el.dataset.filter.split('.'); S.f[k] = Object.assign({}, S.f[k], {[f]:el.value}); if (k === 'band' && ['folio', 'nombre', 'tel'].includes(f)) S.p.tab = null; return rerender(true); }
   if (el.dataset.att || el.dataset.ans){ const i = intentosDe(S.p.refId).find(x => x.estado === 'abierto' && x.validadorId === me().id); if (!i) return; applyAttInput(el, i); if (el.dataset.rerender) rerender(true); return; }
   if (el.dataset.attCheck){ const i = intentosDe(S.p.refId).find(x => x.estado === 'abierto' && x.validadorId === me().id); if (i) put('intentos', Object.assign({}, D.intentos[i.id], {[el.dataset.attCheck]:el.checked})); return; }
   const ac = el.dataset.aChange;
@@ -1919,7 +1926,7 @@ function vigilarInactividad(minutos){
 }
 const HASH_INICIAL = location.hash || '';
 if (/error_code=otp_expired|error=access_denied/.test(HASH_INICIAL)) { S.loginErr = 'El enlace del correo ya venció o ya se usó. Pide al administrador que te envíe uno nuevo.'; history.replaceState(null, '', location.pathname); }
-const VERSION_APP = 'v2026-12-04-2.0';
+const VERSION_APP = 'v2026-12-04-2.0.1';
 function vigilarVersion(){
   const revisar = async () => {
     try {
