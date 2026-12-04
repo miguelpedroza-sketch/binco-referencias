@@ -98,3 +98,18 @@ Antes de la migración se creó el esquema `respaldo` en Supabase, con copia exa
 3. Esperar unos minutos a que se actualice GitHub Pages. Los usuarios verán el aviso "Hay una versión nueva".
 
 **Para regresar a la versión anterior:** volver a publicar el `index.html` del commit `1b53fa2`. La migración es compatible con la versión 1. La única diferencia es que la base de datos ya no deja enviar un expediente con datos obligatorios incompletos.
+
+## 7. Versión 2.1 (4 de diciembre de 2026)
+
+- **Búsqueda en la bandeja (2.0.1):** al escribir folio, nombre o teléfono se muestran los resultados de todas las pestañas. Se agregó la pestaña "Todos".
+- **Renovación por otro asesor (migración 002, función `iniciar_renovacion`):**
+  - Si el teléfono del cliente ya existe en un expediente de otro asesor, la alerta ofrece **"Solicitar renovación de este cliente"**.
+  - Se crea un proceso nuevo a nombre del asesor dentro del **mismo** expediente, con las referencias copiadas como pendientes.
+  - El asesor **no** ve la validación anterior: ni respuestas, ni llamadas, ni observaciones.
+  - Exige que el teléfono del cliente coincida, no duplica si se pide dos veces y queda en la bitácora.
+- **Transferir expediente (administrador):** cambia el asesor responsable de los procesos de un cliente, opcionalmente también de los concluidos, con motivo en el historial.
+  - El asesor anterior deja de ver los procesos, pero sigue viendo el nombre y el teléfono del cliente porque fue quien lo registró.
+- **Pruebas:**
+  - Base de datos: 12 de 12 (`pruebas_locales_renovacion.py`).
+  - Interfaz: 5 de 5.
+  - Regresión: 11 + 4 + 3 sin fallas.
