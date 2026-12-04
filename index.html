@@ -571,7 +571,7 @@ function shellHTML(){
   const simSel = sim ? `<label for="simSel">Probar como otro perfil</label><select id="simSel" data-a-change="sim"><option value="">— Mi perfil (Administrador) —</option>${all('usuarios').filter(u => u.id !== base.id && u.activo !== false).map(u => `<option value="${esc(u.id)}" ${S.simUid === u.id ? 'selected' : ''}>${esc(u.nombre)} · ${esc(ROLES[u.rol] || u.rol)}</option>`).join('')}</select>` : '';
   return `<div class="app">
   <aside class="rail ${S.navOpen ? 'open' : ''}" aria-label="Menú principal">
-    <div class="brand"><div class="brand-mark">BC</div><div><b>BINCO</b><small>Referencias 2.0</small></div></div>
+    <div class="brand"><div class="brand-mark">BC</div><div><b>BINCO</b><small>Referencias 2.1</small></div></div>
     ${navs}
     <div class="rail-foot"><div>Sesión: <b>${esc(m.nombre)}</b><br>${esc(ROLES[m.rol] || '')}${S.simUid ? ' · <b>simulado</b>' : ''}</div>${simSel}${S.mode === 'live' ? '<div class="row"><button class="btn sm" data-a="cambiarPass">Cambiar contraseña</button><button class="btn sm" data-a="logout">Cerrar sesión</button></div>' : ''}</div>
   </aside>
@@ -698,7 +698,7 @@ function vCliente(){
   return `<div><button class="btn sm ghost" data-a="go" data-v="expedientes">← Expedientes</button></div>
   <div class="head"><div><div class="eyebrow">Expediente <span class="mono">${esc(c.folio || '')}</span></div><h1>${esc(c.nombre)}</h1>
     <p><span class="mono">${full ? fmtTel(c.telefono) : maskTel(c.telefono)}</span> · Alta ${fmtD(c.creadoEn)} por ${esc(uname(c.creadoPor))}${c.demo ? ' · <span class="chip">Ficticio</span>' : ''}</p></div>
-    <div class="row">${puedeCapturar() ? `<button class="btn pri" data-a="renovacion" data-id="${c.id}">${ico('plus')}Nueva validación (renovación)</button>` : ''}<button class="btn" data-a="pdfCliente" data-id="${c.id}">${ico('dl')}Exportar PDF</button></div></div>
+    <div class="row">${isAdmin() ? `<button class="btn warn" data-a="transferir" data-id="${c.id}">Transferir expediente</button>` : ''}${puedeCapturar() ? `<button class="btn pri" data-a="renovacion" data-id="${c.id}">${ico('plus')}Nueva validación (renovación)</button>` : ''}<button class="btn" data-a="pdfCliente" data-id="${c.id}">${ico('dl')}Exportar PDF</button></div></div>
   <div class="panel"><div class="panel-h"><h2>Procesos de validación</h2><span class="muted" style="font-size:12px">Cada solicitud de crédito genera un proceso. Los anteriores se conservan sin cambios.</span></div><div class="grid">${procCards || '<div class="empty">Sin procesos visibles.</div>'}</div></div>
   <div class="panel"><div class="panel-h"><h2>Referencias utilizadas anteriormente</h2></div>
     <div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th class="num">Veces usada</th><th>Último resultado</th><th>Último proceso</th></tr></thead><tbody>
@@ -991,6 +991,7 @@ function telChipHTML(d, path, conCliente){
     <div>${pillNivel(st.nivel)}</div>
     ${st.internos.length ? `<div>En este mismo expediente también está en: <b>${esc(st.internos.map(x => x.label).join(', '))}</b>.</div>` : ''}
     ${st.ext.length ? `<div>Coincidencias encontradas en BINCO (${st.ext.length}):</div>${tablaCoincidenciasHTML(st.ext)}` : ''}
+    ${path === 'cliente.telefono' && !d.pid ? (() => { const c = st.ext.find(r => r.origen === 'cliente' && !r.mismo_cliente && !r.puede_ver); return c ? `<div class="infobox" style="background:var(--surface)"><b>¿Es una renovación de ${esc(c.cliente_nombre)}?</b> Este cliente ya tiene expediente (registrado por ${esc(c.asesor_nombre || 'otro asesor')}). Para no duplicarlo, inicia la renovación dentro de su expediente: quedará a tu nombre y verás sus referencias para volver a validarlas, pero no la validación anterior.<div class="row" style="margin-top:8px"><button class="btn sm pri" data-a="solicitarRenovacion" data-id="${esc(c.proceso_id)}">Solicitar renovación de este cliente</button></div></div>` : ''; })() : ''}
     <div class="fld"><label for="just-${path}">Observación o justificación ${st.nivel === 'amarillo' ? '(opcional)' : '(se pedirá al enviar)'}</label><input id="just-${path}" data-just="${st.n}" value="${esc(just)}" placeholder="Ej. Son hermanos y comparten el mismo celular"><span class="hint">Marcar como revisado: escribe aquí por qué el número se repite. Queda registrado con tu nombre y la fecha. No se rechaza el expediente.</span></div>
   </div>`;
 }
@@ -1313,6 +1314,8 @@ function vGuia(){
     <li>Antes de enviar, el sistema muestra un resumen y pide justificar cada número repetido. <b>No rechaza el expediente.</b></li>
     <li>Validación ve las alertas en la pestaña <b>Teléfonos duplicados</b> y en cada expediente, y registra su revisión: procede, sospechoso o descartado.</li>
     <li>El asesor ve folio, cliente, asesor, tipo de registro y estatus de la coincidencia, pero solo abre los expedientes que ya tenía permiso de ver.</li>
+    <li><b>Renovación de un cliente de otro asesor:</b> al capturar el teléfono del cliente aparece <b>Solicitar renovación de este cliente</b>. Se crea la nueva validación a tu nombre en el mismo expediente, con las referencias copiadas; no verás la validación anterior.</li>
+    <li><b>Transferir expediente</b> (administrador): en el expediente del cliente, cambia el asesor responsable con un motivo que queda en el historial.</li>
   </ul></div>
   <div class="panel"><h2>Estatus</h2><p>El expediente y cada referencia tienen su propio estatus. El sistema <b>no aprueba ni rechaza</b> clientes: solo registra lo que dijeron las referencias.</p>
     <div class="row">${Object.keys(PEST).map(k => pill(PEST, k)).join('')}</div>
@@ -1466,6 +1469,41 @@ async function handle(a, el, ev){
         else { const nid = Date.now(); D.alertas_revision[nid] = {id:nid, alerta_id:a.id, proceso_id:a.proceso_id, resultado:res, justificacion:j, revisado_por:me().id, rol:rol(), revisado_en:nowISO()}; }
         log((val ? 'Revisó' : 'Justificó') + ' alerta de teléfono ' + maskTel(a.telefono_norm), {entidad:'alerta', entidadId:String(a.id), procesoId:a.proceso_id, detalle:res + ': ' + j});
         S.modal = null; rerender(true); toast('Revisión registrada.');
+      }, 'warn');
+    }
+    case 'solicitarRenovacion': {
+      if (!S.sb) return toast('Disponible solo con la base de datos conectada.', 'bad');
+      const tel = S.draft && S.draft.cliente.telefono;
+      return openModal('Solicitar renovación', `<p style="margin:0">Se creará una <b>nueva validación (renovación)</b> a tu nombre dentro del expediente existente del cliente, con sus referencias copiadas como pendientes de llamada.</p><p class="muted" style="margin:0">No verás las respuestas ni los comentarios de la validación anterior. La solicitud queda registrada en el historial.</p>`, 'Iniciar renovación', async () => {
+        const nid = await rpc('iniciar_renovacion', {p_proceso_ref:id, p_telefono:tel});
+        await cargarTodo();
+        const np = D.procesos[nid];
+        if (!np){ S.modal.err = 'No se pudo abrir la renovación. Intenta de nuevo.'; return rerender(true); }
+        borrarBorradorLocal(); S.modal = null; S.telCache = {};
+        S.draft = draftDesdeProceso(np, true, false); S.draft.step = 0;
+        toast('Renovación ' + np.folio + ' creada. Completa canal y fecha, revisa las referencias y envíala.');
+        return go('nuevo');
+      });
+    }
+    case 'transferir': {
+      const c = cliente(id); const ps = procesosDe(id);
+      const asesores = all('usuarios').filter(u => u.rol === 'asesor' && u.activo !== false);
+      return openModal('Transferir expediente', `<p style="margin:0">Cliente <b>${esc(c.nombre)}</b> · ${ps.length} proceso(s). Asesor actual: ${esc([...new Set(ps.map(p => uname(p.asesorId)))].join(', '))}.</p>
+        <div class="fld"><label for="m-ta">Nuevo asesor responsable <span class="req">*</span></label><select id="m-ta"><option value="">Selecciona…</option>${asesores.map(u => `<option value="${esc(u.id)}">${esc(u.nombre)}</option>`).join('')}</select></div>
+        <label class="chk"><input type="checkbox" id="m-th" checked> Incluir los procesos concluidos (el nuevo asesor verá el historial del cliente)</label>
+        <div class="fld"><label for="m-tm">Motivo <span class="req">*</span></label><input id="m-tm" placeholder="Ej. Cambio de cartera por baja de la asesora"></div>`, 'Transferir', async () => {
+        const nuevo = document.getElementById('m-ta').value, hist = document.getElementById('m-th').checked, mo = mval('m-tm');
+        if (!nuevo || mo.length < 5){ S.modal.err = 'Elige el asesor y escribe el motivo.'; return rerender(true); }
+        let n = 0;
+        for (const p of procesosDe(id)){
+          if (p.asesorId === nuevo) continue;
+          if (!hist && CERRADOS.includes(p.estatus)) continue;
+          const antes = p.asesorId;
+          await put('procesos', Object.assign({}, p, {asesorId:nuevo, transferencias:(p.transferencias || []).concat([{de:antes, a:nuevo, por:me().id, en:nowISO(), motivo:mo}])}));
+          log('Transfirió el proceso a otro asesor', {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:id, motivo:mo, cambios:[{campo:'Asesor responsable', antes:uname(antes), despues:uname(nuevo)}]});
+          n++;
+        }
+        S.modal = null; rerender(true); toast(n ? n + ' proceso(s) transferidos a ' + uname(nuevo) + '.' : 'No había procesos para transferir.');
       }, 'warn');
     }
     case 'consultarCoincidencia': { guardarBorradorLocal(); S.modal = null; return go('proceso', {pid:id}); }
@@ -1926,7 +1964,7 @@ function vigilarInactividad(minutos){
 }
 const HASH_INICIAL = location.hash || '';
 if (/error_code=otp_expired|error=access_denied/.test(HASH_INICIAL)) { S.loginErr = 'El enlace del correo ya venció o ya se usó. Pide al administrador que te envíe uno nuevo.'; history.replaceState(null, '', location.pathname); }
-const VERSION_APP = 'v2026-12-04-2.0.1';
+const VERSION_APP = 'v2026-12-04-2.1';
 function vigilarVersion(){
   const revisar = async () => {
     try {
