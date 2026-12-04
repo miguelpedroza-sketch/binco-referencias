@@ -18,6 +18,7 @@
   --bg:#F1F4F3; --surface:#FFFFFF; --surface-2:#E8EEEC; --line:#D3DCD9; --fg:#15211E; --muted:#56665F;
   --accent:#0D6655; --accent-fg:#FFFFFF; --accent-soft:#D8EEE8; --rail:#0F2E29; --rail-fg:#D5E6E1; --rail-muted:#88A8A0;
   --ok:#1D7A3E; --ok-soft:#DDF2E3; --warn:#9A5B00; --warn-soft:#FBEBCF; --bad:#B3261E; --bad-soft:#F8DEDB;
+  --nar:#C2410C; --nar-soft:#FFEDD5; --yel:#7A5D00; --yel-soft:#FFF3BF;
   --info:#24569F; --info-soft:#DDE7F7; --neutral:#5E6B67; --neutral-soft:#E6EBE9;
   --f-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
@@ -27,11 +28,13 @@
   --bg:#0E1413; --surface:#151D1B; --surface-2:#1C2725; --line:#2B3936; --fg:#E3ECE9; --muted:#93A6A0;
   --accent:#4DC0A5; --accent-fg:#06201A; --accent-soft:#16392F; --rail:#0A1110; --rail-fg:#CFE2DC; --rail-muted:#7D978F;
   --ok:#62C886; --ok-soft:#173523; --warn:#E3A645; --warn-soft:#3A2B12; --bad:#F2786D; --bad-soft:#3D1C19;
+  --nar:#FB923C; --nar-soft:#3B1D0B; --yel:#F2D04B; --yel-soft:#3A3210;
   --info:#86AAF0; --info-soft:#1A2741; --neutral:#A3B2AD; --neutral-soft:#232E2B; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E1413; --surface:#151D1B; --surface-2:#1C2725; --line:#2B3936; --fg:#E3ECE9; --muted:#93A6A0;
   --accent:#4DC0A5; --accent-fg:#06201A; --accent-soft:#16392F; --rail:#0A1110; --rail-fg:#CFE2DC; --rail-muted:#7D978F;
   --ok:#62C886; --ok-soft:#173523; --warn:#E3A645; --warn-soft:#3A2B12; --bad:#F2786D; --bad-soft:#3D1C19;
+  --nar:#FB923C; --nar-soft:#3B1D0B; --yel:#F2D04B; --yel-soft:#3A3210;
   --info:#86AAF0; --info-soft:#1A2741; --neutral:#A3B2AD; --neutral-soft:#232E2B; color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;-webkit-text-size-adjust:100%}
@@ -98,6 +101,12 @@ h3{font-size:13.5px;margin:0;font-weight:600}
 .kpi.alert .n{color:var(--warn)}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.t-nar{background:var(--nar-soft);color:var(--nar)} .t-yel{background:var(--yel-soft);color:var(--yel)}
+.telchk{border-radius:var(--r);padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:8px}
+.telchk.rojo{border:2px solid var(--bad);background:var(--bad-soft)} .telchk.naranja{border:2px solid var(--nar);background:var(--nar-soft)} .telchk.amarillo{border:2px solid var(--yel);background:var(--yel-soft)}
+.telchk .tt{font-weight:700;letter-spacing:.02em}
+.telchk table{background:var(--surface)}
+body.ocupado .btn{pointer-events:none;opacity:.6} body.ocupado{cursor:progress}
 .t-ok{background:var(--ok-soft);color:var(--ok)} .t-warn{background:var(--warn-soft);color:var(--warn)} .t-bad{background:var(--bad-soft);color:var(--bad)}
 .t-info{background:var(--info-soft);color:var(--info)} .t-neutral{background:var(--neutral-soft);color:var(--neutral)} .t-accent{background:var(--accent-soft);color:var(--accent)}
 .chip{font-size:11px;padding:1px 7px;border-radius:4px;background:var(--surface-2);color:var(--muted);font-weight:500;white-space:nowrap}
@@ -258,7 +267,7 @@ const REST = {
 };
 const RESULTADOS = ['Contestó','No contestó','Buzón de voz','Número equivocado','Fuera de servicio / no existe','Pidió llamar más tarde'];
 const CERRADOS = ['completada','parcial','cancelado'];
-const COLS = ['usuarios','clientes','procesos','referencias','intentos','bitacora','solicitudes','config'];
+const COLS = ['usuarios','clientes','procesos','referencias','intentos','bitacora','solicitudes','config','alertas_telefono','alertas_revision'];
 
 /* ========================= utilidades ========================= */
 const ESCMAP = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
@@ -292,12 +301,33 @@ const ICON = {
 };
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
+/* ========================= teléfonos (2.0) ========================= */
+// Misma regla que public.normalizar_telefono() en la base de datos.
+function normTel(t){
+  const d = String(t == null ? '' : t).replace(/\D/g, '');
+  if (!d) return '';
+  if (d.length === 10) return d;
+  if (d.length === 12 && (d.startsWith('52') || d.startsWith('01'))) return d.slice(-10);
+  if (d.length === 13 && (d.startsWith('521') || d.startsWith('044') || d.startsWith('045'))) return d.slice(-10);
+  if (d.length === 14 && d.startsWith('0052')) return d.slice(-10);
+  if (d.length === 15 && d.startsWith('00521')) return d.slice(-10);
+  return d;
+}
+const NIVEL = {rojo:['ROJO · Duplicado en el mismo expediente', 'bad'], naranja:['NARANJA · Duplicado en otro expediente', 'nar'], amarillo:['AMARILLO · Revisión necesaria', 'yel'], verde:['VERDE · Sin coincidencias', 'ok']};
+const pillNivel = n => `<span class="pill t-${(NIVEL[n] || ['', 'neutral'])[1]}">${esc((NIVEL[n] || [n])[0])}</span>`;
+async function rpc(fn, args){
+  if (!S.sb) throw new Error('Sin conexión a la base de datos');
+  const {data, error} = await S.sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+
 /* ========================= estado ========================= */
 const S = {
   mode:'loading', db:null, user:null, uid:null, owner:false, myName:'',
   simUid:null, showDemo:true,
   data:Object.fromEntries(COLS.map(c => [c, {}])),
-  view:'dashboard', p:{}, f:{}, draft:null, modal:null, toast:null, navOpen:false, pending:false
+  view:'dashboard', p:{}, f:{}, draft:null, modal:null, toast:null, navOpen:false, pending:false, telCache:{}, ocupado:false
 };
 const D = S.data;
 const all = col => { const l = Object.values(D[col]); return col === 'referencias' ? l.filter(x => !x.retirada) : l; };
@@ -391,6 +421,23 @@ const refsDe = pid => all('referencias').filter(r => r.procesoId === pid).sort((
 const intentosDe = refId => all('intentos').filter(i => i.referenciaId === refId).sort((a, b) => a.numero - b.numero);
 const procesosDe = cid => all('procesos').filter(p => p.clienteId === cid).sort((a, b) => (b.creadoEn || '').localeCompare(a.creadoEn || ''));
 const cliente = id => D.clientes[id] || {nombre:'(cliente no encontrado)', telefono:''};
+const alertasDe = pid => all('alertas_telefono').filter(a => a.proceso_id === pid).sort((a, b) => a.id - b.id);
+const revisionesDe = aid => all('alertas_revision').filter(r => r.alerta_id === aid).sort((a, b) => (a.revisado_en || '').localeCompare(b.revisado_en || ''));
+const ORDEN_NIVEL = {rojo:3, naranja:2, amarillo:1};
+function alertasPendientes(pid){ return alertasDe(pid).filter(a => !revisionesDe(a.id).some(r => r.rol !== 'asesor')); }
+function badgeTel(pid){
+  const al = alertasDe(pid); if (!al.length) return '';
+  const pend = alertasPendientes(pid).length;
+  const max = al.reduce((m, a) => ORDEN_NIVEL[a.nivel] > ORDEN_NIVEL[m] ? a.nivel : m, 'amarillo');
+  return ` <span class="pill t-${NIVEL[max][1]}" title="${al.length} alerta(s) de teléfono; ${pend} sin revisar por validación">⚠ ${pend || al.length}</span>`;
+}
+function faltantesLocal(p){
+  const f = []; const c = cliente(p.clienteId); const rs = refsDe(p.id);
+  if (normTel(c.telefono).length !== 10) f.push('Teléfono del cliente');
+  if (rs.filter(r => r.tipo === 'personal').length < 3) f.push('Menos de 3 referencias personales');
+  rs.forEach(r => { if (!r.nombre) f.push('Nombre · ' + TIPO_LABEL[r.tipo]); if (normTel(r.telefono).length !== 10) f.push('Teléfono · ' + TIPO_LABEL[r.tipo] + ' ' + (r.orden || '')); if (r.tipo === 'personal' && !r.parentesco) f.push('Parentesco · personal ' + r.orden); });
+  return f;
+}
 
 function nextFolio(col, prefix, len){
   let max = 0;
@@ -428,6 +475,8 @@ function applyFiltros(list, f){
     if (f.nombre && !norm(c.nombre).includes(norm(f.nombre))) return false;
     if (f.tel){ const d = digits(f.tel); if (d && !(digits(c.telefono).includes(d) || refsDe(p.id).some(r => digits(r.telefono).includes(d)))) return false; }
     if (f.tipoRef && !refsDe(p.id).some(r => r.tipo === f.tipoRef)) return false;
+    if (f.folio && !norm(p.folio).includes(norm(f.folio))) return false;
+    if (f.alerta === 'si' && !alertasDe(p.id).length) return false;
     return true;
   });
 }
@@ -444,6 +493,8 @@ function filtrosHTML(key, campos){
     estatus: sel('estatus', 'Estatus', Object.entries(PEST).map(([k, v]) => [k, v[0]])),
     tipoRef: sel('tipoRef', 'Tipo de referencia', Object.entries(TIPO_LABEL).map(([k, v]) => [k, v])),
     nombre: inp('nombre', 'Nombre del cliente', 'search', 'Ej. Treviño'),
+    folio: inp('folio', 'Folio', 'search', 'Ej. VAL-26-0012'),
+    alerta: sel('alerta', 'Teléfonos duplicados', [['si', 'Solo con alerta']]),
     tel: inp('tel', 'Teléfono', 'search', '10 dígitos')
   };
   const activos = Object.values(f).filter(Boolean).length;
@@ -520,7 +571,7 @@ function shellHTML(){
   const simSel = sim ? `<label for="simSel">Probar como otro perfil</label><select id="simSel" data-a-change="sim"><option value="">— Mi perfil (Administrador) —</option>${all('usuarios').filter(u => u.id !== base.id && u.activo !== false).map(u => `<option value="${esc(u.id)}" ${S.simUid === u.id ? 'selected' : ''}>${esc(u.nombre)} · ${esc(ROLES[u.rol] || u.rol)}</option>`).join('')}</select>` : '';
   return `<div class="app">
   <aside class="rail ${S.navOpen ? 'open' : ''}" aria-label="Menú principal">
-    <div class="brand"><div class="brand-mark">BC</div><div><b>BINCO</b><small>Validación de referencias</small></div></div>
+    <div class="brand"><div class="brand-mark">BC</div><div><b>BINCO</b><small>Referencias 2.0</small></div></div>
     ${navs}
     <div class="rail-foot"><div>Sesión: <b>${esc(m.nombre)}</b><br>${esc(ROLES[m.rol] || '')}${S.simUid ? ' · <b>simulado</b>' : ''}</div>${simSel}${S.mode === 'live' ? '<div class="row"><button class="btn sm" data-a="cambiarPass">Cambiar contraseña</button><button class="btn sm" data-a="logout">Cerrar sesión</button></div>' : ''}</div>
   </aside>
@@ -610,7 +661,7 @@ function vExpedientes(){
     <div class="row">${puedeCapturar() ? `<button class="btn pri" data-a="nuevoExp">${ico('plus')}Nuevo expediente</button>` : ''}</div></div>
   ${filtrosHTML('exp', ['nombre', 'tel', 'canal', 'estatus', 'asesor', 'validador', 'tipoRef', 'desde', 'hasta'])}
   <div class="tbl-wrap"><table><thead><tr><th>Expediente</th><th>Cliente</th><th>Teléfono</th><th>Canal</th><th>Asesor</th><th class="num">Validaciones</th><th>Último estatus</th><th>Última solicitud</th></tr></thead><tbody>
-  ${rows.map(r => `<tr class="click" data-a="openCli" data-id="${r.cid}"><td class="mono">${esc(r.c.folio || '')}</td><td><b>${esc(r.c.nombre)}</b>${r.c.demo ? ' <span class="chip">Ficticio</span>' : ''}</td><td class="mono">${maskTel(r.c.telefono)}</td><td>${esc(r.last.canal)}</td><td>${esc(uname(r.last.asesorId))}</td><td class="num">${r.ps.length}</td><td>${pill(PEST, r.last.estatus)}</td><td>${fmtD(r.last.fechaSolicitud)}</td></tr>`).join('') || `<tr><td colspan="8" class="empty">No hay expedientes con estos filtros.</td></tr>`}
+  ${rows.map(r => `<tr class="click" data-a="openCli" data-id="${r.cid}"><td class="mono">${esc(r.c.folio || '')}${r.ps.map(p => badgeTel(p.id)).join('')}</td><td><b>${esc(r.c.nombre)}</b>${r.c.demo ? ' <span class="chip">Ficticio</span>' : ''}</td><td class="mono">${maskTel(r.c.telefono)}</td><td>${esc(r.last.canal)}</td><td>${esc(uname(r.last.asesorId))}</td><td class="num">${r.ps.length}</td><td>${pill(PEST, r.last.estatus)}</td><td>${fmtD(r.last.fechaSolicitud)}</td></tr>`).join('') || `<tr><td colspan="8" class="empty">No hay expedientes con estos filtros.</td></tr>`}
   </tbody></table></div>`;
 }
 
@@ -703,6 +754,7 @@ function vProceso(){
     <div><span class="k">Enviado a validación</span><span class="v">${fmtDT(p.enviadoEn)}</span></div>
     <div><span class="k">Fecha de conclusión</span><span class="v">${fmtDT(p.concluidoEn)}</span></div>
   </div></div>
+  ${alertasProcesoHTML(p)}
   <div class="work">
     <div class="reflist">${refs.map(r => { const n = intentosDe(r.id).filter(i => i.estado === 'cerrado').length; const ab = intentosDe(r.id).find(i => i.estado === 'abierto');
       return `<button class="refitem ${r.id === S.p.refId ? 'on' : ''}" data-a="selRef" data-id="${r.id}"><div class="top"><span class="reftype">${esc(TIPO_LABEL[r.tipo])}${r.tipo === 'personal' ? ' ' + r.orden : ''}</span>${pill(REST, r.estatus)}</div><b>${esc(r.nombre || '(sin nombre)')}</b>${r.parentesco ? `<span class="muted" style="font-size:12px">${esc(r.parentesco)}</span>` : ''}<span class="muted mono" style="font-size:12px">${full ? fmtTel(r.telefono) : maskTel(r.telefono)} · ${n} intento${n === 1 ? '' : 's'}${ab ? ' · llamada abierta' : ''}</span></button>`; }).join('')}</div>
@@ -711,6 +763,20 @@ function vProceso(){
   <div class="panel"><div class="panel-h"><h2>Historial de este proceso</h2></div>${bitacoraTabla(all('bitacora').filter(b => b.procesoId === p.id), 25)}</div>`;
 }
 
+function alertasProcesoHTML(p){
+  const al = alertasDe(p.id); if (!al.length) return '';
+  const pend = alertasPendientes(p.id).length;
+  const esDueño = p.asesorId === me().id;
+  return `<div class="panel"><div class="panel-h"><h2>Alertas de teléfonos duplicados (${al.length})</h2>${pend ? `<span class="pill t-nar">${pend} sin revisar por validación</span>` : '<span class="pill t-ok">Todas revisadas</span>'}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Semáforo</th><th>Teléfono</th><th>En este expediente</th><th>Coincide con</th><th>Detectada</th><th>Revisiones</th><th></th></tr></thead><tbody>
+    ${al.map(a => { const rv = revisionesDe(a.id); const r = a.relacionado || {}; const mismo = a.proceso_relacionado_id === p.id;
+      return `<tr><td>${pillNivel(a.nivel)}</td><td class="mono">${esc(fmtTel(a.telefono_norm))}</td><td>${esc(a.campo)}</td>
+      <td>${mismo ? `<b>Este mismo expediente</b> · ${esc(r.tipo || '')}` : `<span class="mono">${esc(r.folio || '')}</span> · ${esc(r.cliente || '')}<br><span class="muted" style="font-size:12px">${esc(r.tipo || '')} · Asesor: ${esc(r.asesor || '—')} · ${esc((PEST[r.estatus] || [r.estatus || ''])[0])}</span>`}${!mismo && a.proceso_relacionado_id && D.procesos[a.proceso_relacionado_id] && puedeVerProceso(D.procesos[a.proceso_relacionado_id]) ? ` <button class="btn sm" data-a="openProc" data-id="${a.proceso_relacionado_id}">Consultar</button>` : ''}</td>
+      <td style="white-space:nowrap">${fmtDT(a.detectado_en)}<br><span class="muted" style="font-size:12px">${esc(uname(a.detectado_por))}${a.origen === 'coincidencia_nueva' ? ' · al capturar otro expediente' : ''}</span></td>
+      <td>${rv.map(x => `<div style="font-size:12.5px"><b>${esc({justificado:'Justificado', procede:'Procede', sospechoso:'Sospechoso', descartado:'Descartado'}[x.resultado] || x.resultado)}</b> · ${esc(uname(x.revisado_por))} · ${fmtDT(x.revisado_en)}<br>${esc(x.justificacion)}</div>`).join('') || '<span class="muted">Sin revisión</span>'}</td>
+      <td>${puedeValidar() ? `<button class="btn sm warn" data-a="revisarAlerta" data-id="${a.id}">Revisar</button>` : (esDueño && !rv.length ? `<button class="btn sm" data-a="revisarAlerta" data-id="${a.id}">Justificar</button>` : '')}</td></tr>`; }).join('')}
+    </tbody></table></div></div>`;
+}
 function respuestasHTML(i, ref){
   const det = i.respuestasDetalle || CATALOGO[ref.tipo].map(q => ({qid:q.id, pregunta:qLabel(q), respuesta:(i.respuestas || {})[q.id], detalle:(i.respuestas || {})[q.id + '_det']}));
   const rows = det.filter(d => d.respuesta || d.detalle);
@@ -771,7 +837,7 @@ function toLocalInput(iso){ if (!iso) return ''; const d = new Date(iso); return
 const PASOS = ['Datos del cliente', 'Referencias personales', 'Referencias laborales', 'Referencia adicional', 'Revisar y enviar'];
 function draftVacio(){
   return {pid:null, clienteId:null, cliente:{nombre:'', telefono:''}, canal:'', fechaSolicitud:todayKey(), tipoSolicitud:'Nueva', asesorId: rol() === 'asesor' ? me().id : '',
-    personales:[1, 2, 3].map(() => ({id:null, nombre:'', telefono:'', parentesco:''})), laborales:[], adicional:{activo:false, id:null, subtipo:'REFERENCIA ADICIONAL', nombre:'', telefono:''}, step:0, errores:{}};
+    personales:[1, 2, 3].map(() => ({id:null, nombre:'', telefono:'', parentesco:''})), laborales:[], adicional:{activo:false, id:null, subtipo:'REFERENCIA ADICIONAL', nombre:'', telefono:''}, step:0, errores:{}, justTel:{}};
 }
 function draftDesdeProceso(p, copiarRefs, comoNuevo){
   const c = cliente(p.clienteId);
@@ -795,26 +861,26 @@ function vNuevo(){
   const E = d.errores || {};
   const steps = PASOS.map((s, k) => `<button class="step ${k < d.step ? 'done' : ''} ${k === d.step ? 'on' : ''}" data-a="paso" data-k="${k}"><div class="bar"></div><span>${k + 1}. ${s}</span></button>`).join('');
   const f = (path, lbl, opts) => { opts = opts || {}; const v = getPath(d, path) || ''; const idp = 'd-' + path.replace(/\./g, '-');
-    return `<div class="fld ${E[path] ? 'err' : ''}" ${opts.full ? 'style="grid-column:1/-1"' : ''}><label for="${idp}">${lbl}${opts.req ? ' <span class="req">*</span>' : ''}</label>${opts.area ? `<textarea id="${idp}" data-bind="${path}" rows="3" placeholder="${esc(opts.ph || '')}">${esc(v)}</textarea>` : opts.sel ? `<select id="${idp}" data-bind="${path}" ${opts.rer ? 'data-rerender="1"' : ''}><option value="">Selecciona…</option>${opts.sel.map(o => `<option ${v === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input id="${idp}" data-bind="${path}" type="${opts.type || 'text'}" value="${esc(v)}" ${opts.type === 'tel' ? 'inputmode="numeric" maxlength="14" placeholder="10 dígitos"' : ''}>`}${E[path] ? `<span class="hint" style="color:var(--bad)">${esc(E[path])}</span>` : (opts.hint ? `<span class="hint">${opts.hint}</span>` : '')}</div>`; };
+    return `<div class="fld ${E[path] ? 'err' : ''}" ${opts.full ? 'style="grid-column:1/-1"' : ''}><label for="${idp}">${lbl}${opts.req ? ' <span class="req">*</span>' : ''}</label>${opts.area ? `<textarea id="${idp}" data-bind="${path}" rows="3" placeholder="${esc(opts.ph || '')}">${esc(v)}</textarea>` : opts.sel ? `<select id="${idp}" data-bind="${path}" ${opts.rer ? 'data-rerender="1"' : ''}><option value="">Selecciona…</option>${opts.sel.map(o => `<option ${v === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input id="${idp}" data-bind="${path}" type="${opts.type || 'text'}" value="${esc(v)}" ${opts.type === 'tel' ? 'inputmode="tel" maxlength="22" placeholder="Ej. 81 1234 5678" autocomplete="off"' : ''}>`}${E[path] ? `<span class="hint" style="color:var(--bad)">${esc(E[path])}</span>` : (opts.hint ? `<span class="hint">${opts.hint}</span>` : '')}</div>`; };
   let body = '';
   if (d.step === 0){
     const asesores = all('usuarios').filter(u => u.rol === 'asesor' && u.activo !== false);
-    body = `<div class="form2">${f('cliente.nombre', 'Nombre completo del cliente', {req:1})}${f('cliente.telefono', 'Teléfono del cliente', {req:1, type:'tel'})}
+    body = `<div class="form2">${f('cliente.nombre', 'Nombre completo del cliente', {req:1})}${f('cliente.telefono', 'Teléfono del cliente', {req:1, type:'tel'})}${telChipHTML(d, 'cliente.telefono', true)}
       ${f('canal', 'Canal', {req:1, sel:CANALES})}${f('fechaSolicitud', 'Fecha de solicitud', {req:1, type:'date'})}
       ${rol() === 'asesor' ? `<div class="fld"><label>Asesor responsable</label><input value="${esc(me().nombre)}" disabled></div>` : `<div class="fld ${E.asesorId ? 'err' : ''}"><label for="d-asesor">Asesor responsable <span class="req">*</span></label><select id="d-asesor" data-bind="asesorId"><option value="">Selecciona…</option>${asesores.map(u => `<option value="${esc(u.id)}" ${d.asesorId === u.id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select>${E.asesorId ? `<span class="hint" style="color:var(--bad)">${esc(E.asesorId)}</span>` : ''}</div>`}
       ${f('tipoSolicitud', 'Tipo de solicitud', {req:1, sel:['Nueva', 'Renovación']})}</div>
       ${duplicadosHTML(d)}`;
   } else if (d.step === 1){
     body = `<p class="muted" style="margin:0">Captura las tres referencias personales que proporcionó el cliente, con el parentesco que indicó. El área de validación lo confirma durante la llamada.</p>
-    <div class="grid">${d.personales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia personal ${k + 1}</h3>${r.origenRefId ? '<span class="chip">Copiada de la validación anterior</span>' : ''}</div><div class="form2">${f('personales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('personales.' + k + '.parentesco', 'Parentesco con el cliente', {req:1, sel:PARENTESCOS})}${f('personales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('')}</div>`;
+    <div class="grid">${d.personales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia personal ${k + 1}</h3>${r.origenRefId ? '<span class="chip">Copiada de la validación anterior</span>' : ''}</div><div class="form2">${f('personales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('personales.' + k + '.parentesco', 'Parentesco con el cliente', {req:1, sel:PARENTESCOS})}${f('personales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telChipHTML(d, 'personales.' + k + '.telefono')}</div>`).join('')}</div>`;
   } else if (d.step === 2){
     body = `<p class="muted" style="margin:0">Datos del contacto en el trabajo del cliente (jefe inmediato, Recursos Humanos u otro). Puedes agregar hasta dos.</p>
-    <div class="grid">${d.laborales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia laboral ${k + 1}</h3><button class="btn sm ghost" data-a="quitarLab" data-k="${k}">Quitar</button></div><div class="form2">${f('laborales.' + k + '.empresa', 'Empresa donde trabaja el cliente', {req:1})}${f('laborales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('laborales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}${f('laborales.' + k + '.puesto', 'Puesto de la referencia', {hint:'Escritura libre. Ej. Jefe de almacén, Recursos Humanos'})}${f('laborales.' + k + '.observaciones', 'Observaciones', {area:1, full:1, ph:'Horario para llamar, extensión, datos que ayuden a localizarla…'})}</div>${telAvisoHTML(r.telefono, d)}</div>`).join('') || '<div class="infobox">Sin referencias laborales capturadas.</div>'}</div>
+    <div class="grid">${d.laborales.map((r, k) => `<div class="refcard"><div class="refcard-h"><h3>Referencia laboral ${k + 1}</h3><button class="btn sm ghost" data-a="quitarLab" data-k="${k}">Quitar</button></div><div class="form2">${f('laborales.' + k + '.empresa', 'Empresa donde trabaja el cliente', {req:1})}${f('laborales.' + k + '.nombre', 'Nombre de la referencia', {req:1})}${f('laborales.' + k + '.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}${f('laborales.' + k + '.puesto', 'Puesto de la referencia', {hint:'Escritura libre. Ej. Jefe de almacén, Recursos Humanos'})}${f('laborales.' + k + '.observaciones', 'Observaciones', {area:1, full:1, ph:'Horario para llamar, extensión, datos que ayuden a localizarla…'})}</div>${telChipHTML(d, 'laborales.' + k + '.telefono')}</div>`).join('') || '<div class="infobox">Sin referencias laborales capturadas.</div>'}</div>
     ${d.laborales.length < 2 ? `<div><button class="btn" data-a="agregarLab">${ico('plus')}Agregar referencia laboral</button></div>` : ''}`;
   } else if (d.step === 3){
     const a = d.adicional;
     body = `<label class="chk"><input type="checkbox" id="d-adic" data-bind-check="adicional.activo" ${a.activo ? 'checked' : ''}> Este cliente tiene referencia adicional</label>
-    ${a.activo ? `<div class="refcard"><div class="form2">${f('adicional.subtipo', 'Tipo de referencia adicional', {req:1, sel:ADIC_SUBTIPOS})}${f('adicional.nombre', 'Nombre de la referencia', {req:1})}${f('adicional.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telAvisoHTML(a.telefono, d)}</div>` : '<p class="muted" style="margin:0">Opcional. Úsala cuando aplique: propietario del inmueble o referencia de ingresos adicionales.</p>'}`;
+    ${a.activo ? `<div class="refcard"><div class="form2">${f('adicional.subtipo', 'Tipo de referencia adicional', {req:1, sel:ADIC_SUBTIPOS})}${f('adicional.nombre', 'Nombre de la referencia', {req:1})}${f('adicional.telefono', 'Teléfono de contacto', {req:1, type:'tel'})}</div>${telChipHTML(d, 'adicional.telefono')}</div>` : '<p class="muted" style="margin:0">Opcional. Úsala cuando aplique: propietario del inmueble o referencia de ingresos adicionales.</p>'}`;
   } else {
     const line = (l, v) => `<div><span class="k">${l}</span><span class="v">${esc(v || '—')}</span></div>`;
     body = `<div class="refcard"><h3>Cliente</h3><div class="meta">${line('Nombre', d.cliente.nombre)}${line('Teléfono', fmtTel(d.cliente.telefono))}${line('Canal', d.canal)}${line('Fecha de solicitud', fmtD(d.fechaSolicitud))}${line('Asesor', uname(d.asesorId))}${line('Tipo', d.tipoSolicitud)}</div></div>
@@ -823,12 +889,15 @@ function vNuevo(){
       ${d.laborales.map((r, k) => `<tr><td>Laboral ${k + 1}<br><span class="muted" style="font-size:12px">${esc(r.empresa)}</span></td><td>${esc(r.nombre || '—')}${r.puesto ? '<br><span class="muted" style="font-size:12px">' + esc(r.puesto) + '</span>' : ''}${r.observaciones ? '<br><span class="muted" style="font-size:12px">Obs.: ' + esc(r.observaciones) + '</span>' : ''}</td><td class="mono">${fmtTel(r.telefono) || '—'}</td></tr>`).join('')}
       ${d.adicional.activo ? `<tr><td>Adicional<br><span class="muted" style="font-size:12px">${esc(d.adicional.subtipo)}</span></td><td>${esc(d.adicional.nombre || '—')}</td><td class="mono">${fmtTel(d.adicional.telefono) || '—'}</td></tr>` : ''}
     </tbody></table></div></div>
+    ${resumenTelHTML(d)}
     ${Object.keys(E).length ? `<div class="badbox">Faltan datos obligatorios. Revisa los pasos marcados: ${esc([...new Set(Object.keys(E).map(k => PASOS[pasoDeCampo(k)]))].join(', '))}.</div>` : ''}
     ${d.pid && D.procesos[d.pid] && D.procesos[d.pid].estatus !== 'borrador' ? `<div class="fld"><label for="d-motivo">Motivo de la corrección <span class="req">*</span></label><input id="d-motivo" data-bind="motivo" value="${esc(d.motivo || '')}" placeholder="Ej. El cliente corrigió el teléfono de su referencia"></div>` : ''}`;
   }
   const edit = d.pid && D.procesos[d.pid];
   const pEst = edit ? D.procesos[d.pid].estatus : 'borrador';
-  return `<div class="head"><div><div class="eyebrow">${edit ? 'Editar captura · ' + esc(D.procesos[d.pid].folio) : (d.tipoSolicitud === 'Renovación' ? 'Nueva validación para expediente existente' : 'Nuevo expediente')}</div><h1>${esc(PASOS[d.step])}</h1></div>
+  const local = !edit && !d.recuperado && !d.cliente.nombre && leerBorradorLocal();
+  const avisoLocal = local ? `<div class="warnbox"><b>Tienes una captura sin terminar</b> de ${esc(local.d.cliente.nombre || 'un cliente sin nombre')}, guardada en este equipo el ${fmtDT(new Date(local.t).toISOString())}.<div class="row" style="margin-top:8px"><button class="btn sm pri" data-a="recuperarLocal">Recuperar captura</button><button class="btn sm" data-a="descartarLocal">Descartarla</button></div></div>` : '';
+  return `${avisoLocal}<div class="head"><div><div class="eyebrow">${edit ? 'Editar captura · ' + esc(D.procesos[d.pid].folio) : (d.tipoSolicitud === 'Renovación' ? 'Nueva validación para expediente existente' : 'Nuevo expediente')}</div><h1>${esc(PASOS[d.step])}</h1></div>
     <div class="row"><button class="btn ghost" data-a="descartar">Salir sin guardar</button>${pEst === 'borrador' ? `<button class="btn" data-a="guardarBorrador">Guardar borrador</button>` : ''}</div></div>
   <div class="steps">${steps}</div>
   <div class="panel" style="display:flex;flex-direction:column;gap:14px">${body}</div>
@@ -854,11 +923,165 @@ function telAvisoHTML(tel, d){
   if (!otros.size && !comoCliente.length) return '';
   return `<div class="infobox" style="font-size:12.5px">Dato informativo: este teléfono ya aparece ${otros.size ? `como referencia en ${otros.size} expediente${otros.size > 1 ? 's' : ''} de otros clientes` : ''}${otros.size && comoCliente.length ? ' y ' : ''}${comoCliente.length ? 'como teléfono de otro cliente' : ''}.</div>`;
 }
+/* ---------- 2.0: detector de teléfonos en la captura ---------- */
+const ACCIONES_UNICAS = new Set(['guardarBorrador', 'enviar', 'guardarCorreccion', 'registrarIntento', 'guardarResp', 'iniciarLlamada', 'modalOk', 'tomar', 'finalizar', 'solicitarAcceso', 'aprobar', 'reactivar', 'liberarLlamada', 'revisarAlerta']);
+function camposTelDraft(d){
+  const L = [{path:'cliente.telefono', label:'Teléfono del cliente', tel:d.cliente.telefono}];
+  d.personales.forEach((r, k) => L.push({path:'personales.' + k + '.telefono', label:'Referencia personal ' + (k + 1), tel:r.telefono}));
+  d.laborales.forEach((r, k) => L.push({path:'laborales.' + k + '.telefono', label:'Referencia laboral ' + (k + 1), tel:r.telefono}));
+  if (d.adicional.activo) L.push({path:'adicional.telefono', label:'Referencia adicional', tel:d.adicional.telefono});
+  return L.map(x => Object.assign(x, {n:normTel(x.tel)}));
+}
+// Coincidencias sin servidor (modo demostración): usa los datos cargados.
+function coincidenciasLocales(n, d){
+  const out = [];
+  all('clientes').filter(c => normTel(c.telefono) === n).forEach(c => procesosDe(c.id).filter(p => p.id !== d.pid).forEach(p => out.push({nivel:c.id === d.clienteId || p.estatus === 'cancelado' ? 'amarillo' : 'naranja', origen:'cliente', proceso_id:p.id, folio:p.folio, cliente_nombre:c.nombre, tipo_registro:'Teléfono del cliente', estatus:p.estatus, asesor_nombre:uname(p.asesorId), fecha:p.creadoEn, mismo_cliente:c.id === d.clienteId, puede_ver:puedeVerProceso(p)})));
+  all('referencias').filter(r => normTel(r.telefono) === n && r.procesoId !== d.pid).forEach(r => { const p = D.procesos[r.procesoId]; if (!p) return; out.push({nivel:r.clienteId === d.clienteId || p.estatus === 'cancelado' ? 'amarillo' : 'naranja', origen:'referencia', proceso_id:p.id, folio:p.folio, cliente_nombre:cliente(r.clienteId).nombre, tipo_registro:TIPO_LABEL[r.tipo] + (r.tipo === 'adicional' ? '' : ' ' + r.orden), estatus:p.estatus, asesor_nombre:uname(p.asesorId), fecha:p.creadoEn, mismo_cliente:r.clienteId === d.clienteId, puede_ver:puedeVerProceso(p)}); });
+  return out;
+}
+async function consultarTel(n, forzar){
+  const d = S.draft; if (!d || n.length !== 10) return null;
+  const c = S.telCache[n];
+  if (c && !forzar && (c.cargando || Date.now() - c.t < 60000)) return c.cargando || c;
+  const prom = (async () => {
+    try {
+      const rows = S.sb ? (await rpc('buscar_coincidencias_telefono', {p_telefono:n, p_excluir_proceso:d.pid || null, p_cliente:d.clienteId || null})) || [] : coincidenciasLocales(n, d);
+      S.telCache[n] = {t:Date.now(), rows};
+    } catch (e) {
+      S.telCache[n] = {t:Date.now(), rows:null, error:traducirError(e)};
+    }
+    actualizarChipsTel();
+    return S.telCache[n];
+  })();
+  S.telCache[n] = Object.assign({}, c || {}, {cargando:prom});
+  return prom;
+}
+let tRevTel = null;
+function programarRevisionTel(){
+  clearTimeout(tRevTel);
+  tRevTel = setTimeout(() => { if (!S.draft) return; camposTelDraft(S.draft).forEach(x => { if (x.n.length === 10) consultarTel(x.n); }); actualizarChipsTel(); }, 450);
+}
+function estadoTel(d, path){
+  const L = camposTelDraft(d); const yo = L.find(x => x.path === path);
+  if (!yo || yo.n.length !== 10) return null;
+  const internos = L.filter(x => x.path !== path && x.n === yo.n);
+  const c = S.telCache[yo.n];
+  const ext = c && c.rows ? c.rows : null;
+  let nivel;
+  if (internos.length) nivel = 'rojo';
+  else if (c && c.error) nivel = 'error';
+  else if (!ext) nivel = 'cargando';
+  else if (ext.some(r => r.nivel === 'naranja')) nivel = 'naranja';
+  else nivel = ext.length ? 'amarillo' : 'verde';
+  return {n:yo.n, label:yo.label, nivel, internos, ext:ext || []};
+}
+function tablaCoincidenciasHTML(rows){
+  if (!rows.length) return '';
+  return `<div class="tbl-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Asesor</th><th>Tipo de registro</th><th>Estatus</th><th>Fecha</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td class="mono">${esc(r.folio || '—')}</td><td>${esc(r.cliente_nombre || '')}</td><td>${esc(r.asesor_nombre || '—')}</td><td>${esc(r.tipo_registro)}</td><td>${pill(PEST, r.estatus)}</td><td>${fmtD(r.fecha)}</td><td>${r.puede_ver ? `<button class="btn sm" data-a="consultarCoincidencia" data-id="${esc(r.proceso_id)}">Consultar</button>` : '<span class="muted" style="font-size:12px">Sin acceso al expediente</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function telChipHTML(d, path, conCliente){
+  const st = estadoTel(d, path);
+  if (!st) return `<div data-tel-path="${path}" style="grid-column:1/-1"></div>`;
+  if (st.nivel === 'cargando'){ consultarTel(st.n); return `<div data-tel-path="${path}" style="grid-column:1/-1"><span class="pill t-neutral">Revisando el número en todos los expedientes…</span></div>`; }
+  if (st.nivel === 'error') return `<div data-tel-path="${path}" style="grid-column:1/-1"><span class="pill t-neutral">No se pudo revisar el número: ${esc(S.telCache[st.n].error)}</span></div>`;
+  if (st.nivel === 'verde') return `<div data-tel-path="${path}" style="grid-column:1/-1">${pillNivel('verde')}</div>`;
+  const just = (d.justTel || {})[st.n] || '';
+  return `<div data-tel-path="${path}" style="grid-column:1/-1" class="telchk ${st.nivel}" role="alert">
+    <div class="tt">⚠ TELÉFONO DUPLICADO DETECTADO · <span class="mono">${esc(fmtTel(st.n))}</span></div>
+    <div>${pillNivel(st.nivel)}</div>
+    ${st.internos.length ? `<div>En este mismo expediente también está en: <b>${esc(st.internos.map(x => x.label).join(', '))}</b>.</div>` : ''}
+    ${st.ext.length ? `<div>Coincidencias encontradas en BINCO (${st.ext.length}):</div>${tablaCoincidenciasHTML(st.ext)}` : ''}
+    <div class="fld"><label for="just-${path}">Observación o justificación ${st.nivel === 'amarillo' ? '(opcional)' : '(se pedirá al enviar)'}</label><input id="just-${path}" data-just="${st.n}" value="${esc(just)}" placeholder="Ej. Son hermanos y comparten el mismo celular"><span class="hint">Marcar como revisado: escribe aquí por qué el número se repite. Queda registrado con tu nombre y la fecha. No se rechaza el expediente.</span></div>
+  </div>`;
+}
+function actualizarChipsTel(){
+  if (!S.draft) return;
+  document.querySelectorAll('[data-tel-path]').forEach(el => {
+    if (el.contains(document.activeElement)) return;
+    const t = document.createElement('div'); t.innerHTML = telChipHTML(S.draft, el.dataset.telPath); el.replaceWith(t.firstElementChild);
+  });
+  const r = document.getElementById('resumen-tel'); if (r && !r.contains(document.activeElement)){ const t = document.createElement('div'); t.innerHTML = resumenTelHTML(S.draft); r.replaceWith(t.firstElementChild); }
+}
+function revisionTelDraft(d){
+  const vistos = {}, out = [];
+  camposTelDraft(d).forEach(x => { if (x.n.length === 10){ (vistos[x.n] = vistos[x.n] || []).push(x.label); } });
+  Object.entries(vistos).forEach(([n, campos]) => {
+    const c = S.telCache[n]; const ext = c && c.rows ? c.rows : [];
+    const nivel = campos.length > 1 ? 'rojo' : ext.some(r => r.nivel === 'naranja') ? 'naranja' : ext.length ? 'amarillo' : 'verde';
+    out.push({n, campos, ext, nivel, error:c && c.error});
+  });
+  return out;
+}
+function resumenTelHTML(d){
+  const rv = revisionTelDraft(d); const al = rv.filter(x => x.nivel !== 'verde');
+  if (!rv.length) return '<div id="resumen-tel"></div>';
+  return `<div id="resumen-tel" class="refcard"><h3>Revisión de teléfonos</h3>${al.length ? `<p style="margin:0">${al.length} número${al.length > 1 ? 's' : ''} con coincidencias. Al enviar se pedirá la justificación de cada uno; el expediente no se rechaza.</p>` : '<p style="margin:0">Ningún teléfono se repite en este expediente ni en otros expedientes de BINCO.</p>'}
+    <div class="tbl-wrap"><table><thead><tr><th>Teléfono</th><th>Dónde está en este expediente</th><th>Semáforo</th><th class="num">Otros expedientes</th></tr></thead><tbody>${rv.map(x => `<tr><td class="mono">${esc(fmtTel(x.n))}</td><td>${esc(x.campos.join(', '))}</td><td>${x.error ? '<span class="pill t-neutral">Sin revisar</span>' : pillNivel(x.nivel)}</td><td class="num">${x.ext.length}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+async function registrarJustificaciones(p){
+  if (!S.sb || !S.draft) return;
+  for (const [n, txt] of Object.entries(S.draft.justTel || {})){
+    if (!txt || txt.trim().length < 5) continue;
+    try {
+      const k = await rpc('justificar_telefono_proceso', {p_proceso:p.id, p_telefono:n, p_justificacion:txt.trim()});
+      if (k) log('Justificó teléfono repetido ' + maskTel(n), {entidad:'alerta', procesoId:p.id, clienteId:p.clienteId, detalle:txt.trim()});
+    } catch (e) { toast('No se registró la justificación: ' + traducirError(e), 'bad'); }
+  }
+}
+async function enviarCaptura(modo){
+  const d = S.draft;
+  d.errores = validarDraft(d);
+  if (Object.keys(d.errores).length){
+    if (modo === 'enviar') d.step = 4;
+    toast(modo === 'enviar' ? 'Faltan datos obligatorios. Revisa los campos marcados en rojo.' : 'Revisa los datos marcados y el motivo de la corrección.', 'bad');
+    return rerender();
+  }
+  // revisión general de teléfonos contra TODOS los expedientes, justo antes de guardar
+  const nums = [...new Set(camposTelDraft(d).map(x => x.n).filter(n => n.length === 10))];
+  await Promise.all(nums.map(n => consultarTel(n, true)));
+  const al = revisionTelDraft(d).filter(x => x.nivel !== 'verde');
+  const faltan = al.filter(x => x.nivel !== 'amarillo' && !((d.justTel || {})[x.n] || '').trim());
+  if (al.length && !d.revisionConfirmada) return abrirRevisionTel(al, modo);
+  if (faltan.length) return abrirRevisionTel(al, modo);
+  const p = await persistirDraft();
+  await registrarJustificaciones(p);
+  if (modo === 'enviar'){
+    const cur = D.procesos[p.id];
+    if (cur.estatus === 'borrador') await put('procesos', Object.assign({}, cur, {estatus:'pendiente', enviadoEn:cur.enviadoEn || nowISO()}));
+    log('Envió a validación', {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:p.clienteId, detalle:'Estatus: Pendiente de validación' + (al.length ? ' · ' + al.length + ' teléfono(s) con coincidencias revisados' : '')});
+    toast('Expediente ' + p.folio + ' enviado a validación.');
+  } else toast('Corrección guardada con su motivo en el historial.');
+  borrarBorradorLocal(); S.draft = null; S.telCache = {};
+  return go('proceso', {pid:p.id});
+}
+function abrirRevisionTel(al, modo){
+  const d = S.draft;
+  const body = `<p style="margin:0">Encontramos teléfonos que se repiten. Revisa cada uno y escribe la justificación (por ejemplo, familiares que comparten número). <b>El expediente no se rechaza</b>: la información pasa al área de validación.</p>
+    ${al.map(x => `<div class="telchk ${x.nivel}"><div class="tt mono">${esc(fmtTel(x.n))}</div><div>${pillNivel(x.nivel)}</div>
+      <div>En este expediente: <b>${esc(x.campos.join(', '))}</b></div>
+      ${x.ext.length ? tablaCoincidenciasHTML(x.ext) : ''}
+      <div class="fld"><label for="rj-${x.n}">Justificación ${x.nivel === 'amarillo' ? '(opcional)' : '<span class="req">*</span>'}</label><textarea id="rj-${x.n}" rows="2" data-rj="${x.n}">${esc((d.justTel || {})[x.n] || '')}</textarea></div></div>`).join('')}`;
+  openModal('Revisión de teléfonos antes de ' + (modo === 'enviar' ? 'enviar' : 'guardar'), body, modo === 'enviar' ? 'Registrar revisión y enviar' : 'Registrar revisión y guardar', async () => {
+    const falt = [];
+    document.querySelectorAll('[data-rj]').forEach(t => { d.justTel[t.dataset.rj] = t.value.trim(); });
+    al.forEach(x => { const v = (d.justTel[x.n] || '').trim(); if (x.nivel !== 'amarillo' && v.length < 5) falt.push(fmtTel(x.n)); });
+    if (falt.length){ S.modal.err = 'Escribe la justificación (mínimo 5 caracteres) de: ' + falt.join(', '); return rerender(true); }
+    d.revisionConfirmada = true; S.modal = null; rerender(true);
+    return enviarCaptura(modo);
+  }, 'warn');
+}
+/* recuperación de la captura si se cierra o recarga la página (solo en este equipo) */
+const claveBorradorLocal = () => 'binco-referencias:captura:' + (S.uid || 'demo');
+function guardarBorradorLocal(){ if (!S.draft || S.draft.pid) return; try { localStorage.setItem(claveBorradorLocal(), JSON.stringify({t:Date.now(), d:S.draft})); } catch (e) {} }
+let tBorrLocal = null;
+function guardarBorradorLocalPronto(){ clearTimeout(tBorrLocal); tBorrLocal = setTimeout(guardarBorradorLocal, 800); }
+function leerBorradorLocal(){ try { const x = JSON.parse(localStorage.getItem(claveBorradorLocal()) || 'null'); if (x && x.d && Date.now() - x.t < 7 * 864e5 && (x.d.cliente.nombre || x.d.personales.some(r => r.nombre))) return x; } catch (e) {} return null; }
+function borrarBorradorLocal(){ try { localStorage.removeItem(claveBorradorLocal()); } catch (e) {} }
 function getPath(o, path){ return path.split('.').reduce((a, k) => a == null ? a : a[k], o); }
 function setPath(o, path, v){ const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
 function validarDraft(d){
   const E = {};
-  const tel = (p, v) => { if (digits(v).length !== 10) E[p] = 'Debe tener 10 dígitos'; };
+  const tel = (p, v) => { if (normTel(v).length !== 10) E[p] = 'Debe ser un número de 10 dígitos (puede llevar +52, espacios o guiones)'; };
   if (!d.cliente.nombre.trim()) E['cliente.nombre'] = 'Obligatorio';
   tel('cliente.telefono', d.cliente.telefono);
   if (!d.canal) E.canal = 'Selecciona el canal';
@@ -879,16 +1102,16 @@ async function persistirDraft(nuevoEstatus){
   let cid = d.clienteId;
   if (!cid){
     cid = rid('cli');
-    await put('clientes', {id:cid, folio:nextFolio('clientes', 'CL-', 5), nombre:d.cliente.nombre.trim(), telefono:digits(d.cliente.telefono), creadoPor:m.id, creadoEn:t});
+    await put('clientes', {id:cid, folio:nextFolio('clientes', 'CL-', 5), nombre:d.cliente.nombre.trim(), telefono:normTel(d.cliente.telefono), telefonoCapturado:String(d.cliente.telefono || '').trim(), creadoPor:m.id, creadoEn:t});
     d.clienteId = cid;
     log('Creó el expediente del cliente', {entidad:'cliente', entidadId:cid, clienteId:cid, detalle:d.cliente.nombre.trim()});
   } else {
     const c = D.clientes[cid];
     const cambios = [];
     if (c.nombre !== d.cliente.nombre.trim()) cambios.push({campo:'Nombre del cliente', antes:c.nombre, despues:d.cliente.nombre.trim()});
-    if (c.telefono !== digits(d.cliente.telefono)) cambios.push({campo:'Teléfono del cliente', antes:fmtTel(c.telefono), despues:fmtTel(d.cliente.telefono)});
+    if (c.telefono !== normTel(d.cliente.telefono)) cambios.push({campo:'Teléfono del cliente', antes:fmtTel(c.telefono), despues:fmtTel(d.cliente.telefono)});
     if (cambios.length){
-      await put('clientes', Object.assign({}, c, {nombre:d.cliente.nombre.trim(), telefono:digits(d.cliente.telefono), modificadoPor:m.id, modificadoEn:t}));
+      await put('clientes', Object.assign({}, c, {nombre:d.cliente.nombre.trim(), telefono:normTel(d.cliente.telefono), telefonoCapturado:String(d.cliente.telefono || '').trim(), modificadoPor:m.id, modificadoEn:t}));
       log('Modificó datos del cliente', {entidad:'cliente', entidadId:cid, clienteId:cid, procesoId:d.pid || '', cambios, motivo:d.motivo || ''});
     }
   }
@@ -906,8 +1129,7 @@ async function persistirDraft(nuevoEstatus){
     if (p.asesorId !== d.asesorId) cambiosP.push({campo:'Asesor', antes:uname(p.asesorId), despues:uname(d.asesorId)});
   }
   p = Object.assign({}, p, {canal:d.canal, fechaSolicitud:d.fechaSolicitud, asesorId:d.asesorId, tipoSolicitud:d.tipoSolicitud, modificadoEn:t});
-  if (nuevoEstatus) p.estatus = nuevoEstatus;
-  if (nuevoEstatus === 'pendiente' && !p.enviadoEn) p.enviadoEn = t;
+  // 2.0: el cambio de estatus se hace después de guardar las referencias (ver enviarCaptura)
   await put('procesos', p);
   p = D.procesos[p.id] || p;
   if (nuevo) log('Creó proceso de validación' + (d.tipoSolicitud === 'Renovación' ? ' (renovación)' : ''), {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:cid, detalle:'Estatus: ' + PEST[p.estatus][0]});
@@ -921,10 +1143,10 @@ async function persistirDraft(nuevoEstatus){
     if (r.id && D.referencias[r.id]){
       const o = D.referencias[r.id];
       const ch = [];
-      [['nombre', 'Nombre'], ['telefono', 'Teléfono'], ['parentesco', 'Parentesco'], ['empresa', 'Empresa'], ['puesto', 'Puesto'], ['observaciones', 'Observaciones'], ['subtipo', 'Tipo adicional']].forEach(([k, l]) => { const nv = k === 'telefono' ? digits(r[k]) : (r[k] || ''); if ((o[k] || '') !== nv) ch.push({campo:TIPO_LABEL[o.tipo] + ' ' + o.orden + ' · ' + l, antes:k === 'telefono' ? fmtTel(o[k]) : (o[k] || ''), despues:k === 'telefono' ? fmtTel(nv) : nv}); });
-      if (ch.length){ await put('referencias', Object.assign({}, o, {nombre:r.nombre.trim(), telefono:digits(r.telefono), parentesco:r.parentesco || '', empresa:r.empresa || '', puesto:r.puesto || '', observaciones:r.observaciones || '', subtipo:r.subtipo || '', modificadoEn:t})); cambiosP.push(...ch); }
+      [['nombre', 'Nombre'], ['telefono', 'Teléfono'], ['parentesco', 'Parentesco'], ['empresa', 'Empresa'], ['puesto', 'Puesto'], ['observaciones', 'Observaciones'], ['subtipo', 'Tipo adicional']].forEach(([k, l]) => { const nv = k === 'telefono' ? normTel(r[k]) : (r[k] || ''); if ((o[k] || '') !== nv) ch.push({campo:TIPO_LABEL[o.tipo] + ' ' + o.orden + ' · ' + l, antes:k === 'telefono' ? fmtTel(o[k]) : (o[k] || ''), despues:k === 'telefono' ? fmtTel(nv) : nv}); });
+      if (ch.length){ await put('referencias', Object.assign({}, o, {nombre:r.nombre.trim(), telefono:normTel(r.telefono), telefonoCapturado:String(r.telefono || '').trim(), parentesco:r.parentesco || '', empresa:r.empresa || '', puesto:r.puesto || '', observaciones:r.observaciones || '', subtipo:r.subtipo || '', modificadoEn:t})); cambiosP.push(...ch); }
     } else {
-      const nr = {id:rid('ref'), procesoId:p.id, clienteId:cid, tipo:r.tipo, orden:r.orden, subtipo:r.tipo === 'adicional' ? r.subtipo : '', nombre:(r.nombre || '').trim(), telefono:digits(r.telefono), parentesco:r.parentesco || '', empresa:r.empresa || '', puesto:r.puesto || '', observaciones:r.observaciones || '', estatus:'pendiente', creadoEn:t, origenRefId:r.origenRefId || ''};
+      const nr = {id:rid('ref'), procesoId:p.id, clienteId:cid, tipo:r.tipo, orden:r.orden, subtipo:r.tipo === 'adicional' ? r.subtipo : '', nombre:(r.nombre || '').trim(), telefono:normTel(r.telefono), telefonoCapturado:String(r.telefono || '').trim(), parentesco:r.parentesco || '', empresa:r.empresa || '', puesto:r.puesto || '', observaciones:r.observaciones || '', estatus:'pendiente', creadoEn:t, origenRefId:r.origenRefId || ''};
       await put('referencias', nr);
       r.id = nr.id;
       if (!nuevo) cambiosP.push({campo:'Nueva ' + TIPO_LABEL[r.tipo].toLowerCase(), antes:'', despues:nr.nombre});
@@ -960,7 +1182,10 @@ function vBandeja(){
     no_contesto:['No contestadas', refs.filter(r => activos.has(r.procesoId) && r.estatus === 'no_contesto'), 'r'],
     segundo:['Segundo intento', refs.filter(r => activos.has(r.procesoId) && r.estatus === 'segundo_intento'), 'r'],
     completadas:['Referencias completadas', refs.filter(r => r.estatus === 'validada'), 'r'],
-    aclaracion:['Necesitan aclaración', procs.filter(p => p.estatus === 'aclaracion'), 'p'],
+    telefonos:['Teléfonos duplicados', procs.filter(p => alertasDe(p.id).length).sort((a, b) => alertasPendientes(b.id).length - alertasPendientes(a.id).length), 'p'],
+    nolocal:['No localizadas', refs.filter(r => r.estatus === 'no_localizable'), 'r'],
+    incompletos:['Información incompleta', procs.filter(p => !CERRADOS.includes(p.estatus) && faltantesLocal(p).length), 'p'],
+    aclaracion:['Con observaciones (aclaración)', procs.filter(p => p.estatus === 'aclaracion'), 'p'],
     terminadas:['Validaciones terminadas', procs.filter(p => ['completada', 'parcial'].includes(p.estatus)), 'p']
   };
   const t = tabs[S.p.tab] ? S.p.tab : 'nuevos';
@@ -970,15 +1195,15 @@ function vBandeja(){
   if (kind === 'p'){
     const l = list.filter(p => !mine || p.validadorId === me().id).sort((a, b) => (a.enviadoEn || '').localeCompare(b.enviadoEn || ''));
     rows = `<table><thead><tr><th>Folio</th><th>Cliente</th><th>Canal</th><th>Asesor</th><th>Enviado</th><th>Responsable</th><th class="num">Avance</th><th>Estatus</th></tr></thead><tbody>${l.map(p => { const rs = refsDe(p.id); const ok = rs.filter(r => ['validada', 'no_localizable'].includes(r.estatus)).length;
-      return `<tr class="click" data-a="openProc" data-id="${p.id}"><td class="mono">${esc(p.folio)}</td><td><b>${esc(cliente(p.clienteId).nombre)}</b></td><td>${esc(p.canal)}</td><td>${esc(uname(p.asesorId))}</td><td>${fmtDT(p.enviadoEn)}</td><td>${esc(p.validadorId ? uname(p.validadorId) : 'Disponible')}</td><td class="num mono">${ok}/${rs.length}</td><td>${pill(PEST, p.estatus)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Sin expedientes en esta bandeja.</td></tr>'}</tbody></table>`;
+      return `<tr class="click" data-a="openProc" data-id="${p.id}"><td class="mono">${esc(p.folio)}${badgeTel(p.id)}</td><td><b>${esc(cliente(p.clienteId).nombre)}</b>${t === 'incompletos' ? `<div class="muted" style="font-size:12px">${esc(faltantesLocal(p).join(' · '))}</div>` : ''}</td><td>${esc(p.canal)}</td><td>${esc(uname(p.asesorId))}</td><td>${fmtDT(p.enviadoEn)}</td><td>${esc(p.validadorId ? uname(p.validadorId) : 'Disponible')}</td><td class="num mono">${ok}/${rs.length}</td><td>${pill(PEST, p.estatus)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Sin expedientes en esta bandeja.</td></tr>'}</tbody></table>`;
   } else {
     const l = list.filter(r => !mine || (D.procesos[r.procesoId] || {}).validadorId === me().id).sort((a, b) => (a.programadoPara || (D.procesos[a.procesoId] || {}).enviadoEn || '').localeCompare(b.programadoPara || (D.procesos[b.procesoId] || {}).enviadoEn || ''));
     rows = `<table><thead><tr><th>Folio</th><th>Cliente</th><th>Referencia</th><th>Nombre</th><th>Teléfono</th><th class="num">Intentos</th><th>${t === 'segundo' ? 'Programado' : 'Último intento'}</th><th>Estatus</th></tr></thead><tbody>${l.map(r => { const p = D.procesos[r.procesoId]; const ints = intentosDe(r.id).filter(i => i.estado === 'cerrado'); const last = ints[ints.length - 1];
-      return `<tr class="click" data-a="openProc" data-id="${p.id}" data-ref="${r.id}"><td class="mono">${esc(p.folio)}</td><td>${esc(cliente(p.clienteId).nombre)}</td><td>${esc(TIPO_LABEL[r.tipo])}</td><td>${esc(r.nombre)}</td><td class="mono">${maskTel(r.telefono)}</td><td class="num">${ints.length}</td><td>${t === 'segundo' ? fmtDT(r.programadoPara) : (last ? fmtDT(last.fechaHora) : '—')}</td><td>${pill(REST, r.estatus)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Sin referencias en esta bandeja.</td></tr>'}</tbody></table>`;
+      return `<tr class="click" data-a="openProc" data-id="${p.id}" data-ref="${r.id}"><td class="mono">${esc(p.folio)}${badgeTel(p.id)}</td><td>${esc(cliente(p.clienteId).nombre)}</td><td>${esc(TIPO_LABEL[r.tipo])}</td><td>${esc(r.nombre)}</td><td class="mono">${maskTel(r.telefono)}</td><td class="num">${ints.length}</td><td>${t === 'segundo' ? fmtDT(r.programadoPara) : (last ? fmtDT(last.fechaHora) : '—')}</td><td>${pill(REST, r.estatus)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Sin referencias en esta bandeja.</td></tr>'}</tbody></table>`;
   }
   return `<div class="head"><div><div class="eyebrow">Encargado de validación</div><h1>Bandeja de validaciones</h1><p>Abre un expediente para ver los datos que capturó el asesor y registrar cada llamada.</p></div>
     <label class="chk"><input type="checkbox" data-a-change="soloMios" ${mine ? 'checked' : ''}> Solo mis expedientes asignados</label></div>
-  ${filtrosHTML('band', ['nombre', 'tel', 'canal', 'asesor', 'tipoRef', 'desde', 'hasta'])}
+  ${filtrosHTML('band', ['folio', 'nombre', 'tel', 'estatus', 'asesor', 'validador', 'canal', 'tipoRef', 'alerta', 'desde', 'hasta'])}
   <div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button class="tab ${k === t ? 'on' : ''}" role="tab" aria-selected="${k === t}" data-a="tab" data-k="${k}">${v[0]}<span class="count">${v[1].length}</span></button>`).join('')}</div>
   <div class="tbl-wrap">${rows}</div>`;
 }
@@ -1075,6 +1300,13 @@ function vGuia(){
     <li>Si no contestó, indica si programas un segundo intento o si la referencia no es localizable. Cada intento queda en el historial.</li>
     <li>Cuando todas las referencias estén validadas o no localizables, pulsa <b>Finalizar validación</b>. Si falta información del asesor, usa <b>Solicitar aclaración</b>.</li>
   </ol></div>
+  <div class="panel"><h2>Teléfonos duplicados (2.0)</h2><ul>
+    <li>Cada teléfono se revisa contra <b>todos</b> los expedientes de BINCO, sin importar quién los capturó. Puedes escribirlo con espacios, guiones, +52 o 044: se compara siempre el mismo número de 10 dígitos.</li>
+    <li>Semáforo: <b>rojo</b> se repite dentro del mismo expediente; <b>naranja</b> aparece en el expediente de otro cliente; <b>amarillo</b> requiere revisión (expediente anterior del mismo cliente con otro nombre, o expediente cancelado); <b>verde</b> sin coincidencias.</li>
+    <li>Antes de enviar, el sistema muestra un resumen y pide justificar cada número repetido. <b>No rechaza el expediente.</b></li>
+    <li>Validación ve las alertas en la pestaña <b>Teléfonos duplicados</b> y en cada expediente, y registra su revisión: procede, sospechoso o descartado.</li>
+    <li>El asesor ve folio, cliente, asesor, tipo de registro y estatus de la coincidencia, pero solo abre los expedientes que ya tenía permiso de ver.</li>
+  </ul></div>
   <div class="panel"><h2>Estatus</h2><p>El expediente y cada referencia tienen su propio estatus. El sistema <b>no aprueba ni rechaza</b> clientes: solo registra lo que dijeron las referencias.</p>
     <div class="row">${Object.keys(PEST).map(k => pill(PEST, k)).join('')}</div>
     <p><b>Validación completada</b>: todas las referencias validadas. <b>Validación parcial</b>: alguna referencia quedó como no localizable.</p></div>
@@ -1186,24 +1418,15 @@ async function handle(a, el, ev){
       return openModal('Nueva validación para ' + cliente(id).nombre, `<p>Se creará un proceso nuevo dentro del mismo expediente. Las validaciones anteriores se conservan sin cambios.</p><label class="chk"><input type="checkbox" id="m-copiar" checked> Copiar las referencias del proceso ${esc(ult.folio)} para volver a validarlas</label>`, 'Continuar', () => { S.draft = draftDesdeProceso(ult, document.getElementById('m-copiar').checked, true); S.modal = null; go('nuevo'); });
     }
     case 'usarCliente': { const c = D.clientes[id]; S.draft.clienteId = id; S.draft.cliente = {nombre:c.nombre, telefono:c.telefono}; if (procesosDe(id).length) S.draft.tipoSolicitud = 'Renovación'; return rerender(true); }
-    case 'paso': { const k = +el.dataset.k; if (k < 0 || k > 4) return; S.draft.step = k; if (k === 4) S.draft.errores = validarDraft(S.draft); return rerender(); }
+    case 'paso': { const k = +el.dataset.k; if (k < 0 || k > 4) return; S.draft.step = k; if (k === 4){ S.draft.errores = validarDraft(S.draft); camposTelDraft(S.draft).forEach(x => { if (x.n.length === 10) consultarTel(x.n); }); } guardarBorradorLocal(); return rerender(); }
     case 'agregarLab': S.draft.laborales.push({id:null, nombre:'', telefono:'', empresa:'', puesto:'', observaciones:''}); return rerender(true);
     case 'quitarLab': S.draft.laborales.splice(+el.dataset.k, 1); return rerender(true);
-    case 'descartar': S.draft = null; return go('dashboard');
-    case 'guardarBorrador': { const p = await persistirDraft(); log('Guardó borrador', {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:p.clienteId}); toast('Borrador guardado (' + p.folio + ').'); return rerender(true); }
-    case 'enviar': {
-      S.draft.errores = validarDraft(S.draft);
-      if (Object.keys(S.draft.errores).length){ S.draft.step = 4; toast('Faltan datos obligatorios.', 'bad'); return rerender(); }
-      const p = await persistirDraft('pendiente');
-      log('Envió a validación', {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:p.clienteId, detalle:'Estatus: Pendiente de validación'});
-      S.draft = null; toast('Expediente ' + p.folio + ' enviado a validación.'); return go('proceso', {pid:p.id});
-    }
-    case 'guardarCorreccion': {
-      S.draft.errores = validarDraft(S.draft);
-      if (Object.keys(S.draft.errores).length){ toast('Revisa los datos marcados y el motivo de la corrección.', 'bad'); return rerender(); }
-      const p = await persistirDraft();
-      S.draft = null; toast('Corrección guardada con su motivo en el historial.'); return go('proceso', {pid:p.id});
-    }
+    case 'descartar': borrarBorradorLocal(); S.draft = null; return go('dashboard');
+    case 'guardarBorrador': { const p = await persistirDraft(); await registrarJustificaciones(p); borrarBorradorLocal(); S.telCache = {}; log('Guardó borrador', {entidad:'proceso', entidadId:p.id, procesoId:p.id, clienteId:p.clienteId}); toast('Borrador guardado (' + p.folio + ').'); return rerender(true); }
+    case 'enviar': return enviarCaptura('enviar');
+    case 'guardarCorreccion': return enviarCaptura('correccion');
+    case 'recuperarLocal': { const x = leerBorradorLocal(); if (x){ S.draft = Object.assign(draftVacio(), x.d, {recuperado:true}); toast('Captura recuperada.'); } return rerender(); }
+    case 'descartarLocal': { borrarBorradorLocal(); if (S.draft) S.draft.recuperado = true; return rerender(); }
     case 'editar': { S.draft = draftDesdeProceso(D.procesos[id], true, false); return go('nuevo'); }
     case 'enviarDesdeProc': { S.draft = draftDesdeProceso(D.procesos[id], true, false); S.draft.step = 4; S.draft.errores = validarDraft(S.draft); return go('nuevo'); }
     case 'responderAcl': return openModal('Responder aclaración', `<div class="fld"><label for="m-resp">Respuesta para el área de validación</label><textarea id="m-resp" rows="4" placeholder="Qué se corrigió o aclaró"></textarea><span class="hint">Si corregiste datos, primero hazlo con “Editar captura”.</span></div>`, 'Reenviar a validación', async () => {
@@ -1224,6 +1447,21 @@ async function handle(a, el, ev){
         await put('procesos', Object.assign({}, p, {estatus:est, concluidoEn:nowISO(), validadorId:p.validadorId || me().id, finalizadoPor:me().id, observacionFinal:obs}));
         log('Finalizó validación: ' + PEST[est][0], {entidad:'proceso', entidadId:id, procesoId:id, clienteId:p.clienteId, detalle:obs}); S.modal = null; toast('Validación finalizada.'); rerender(true); });
     }
+    case 'revisarAlerta': {
+      const a = D.alertas_telefono[id]; const val = puedeValidar();
+      return openModal(val ? 'Revisar alerta de teléfono' : 'Justificar teléfono repetido', `<p style="margin:0">${pillNivel(a.nivel)} <span class="mono">${esc(fmtTel(a.telefono_norm))}</span> · ${esc(a.campo)}</p>
+        ${val ? `<div class="fld"><label for="m-ar">Resultado de la revisión <span class="req">*</span></label><select id="m-ar"><option value="procede">Procede: la coincidencia es legítima</option><option value="sospechoso">Sospechoso: requiere atención</option><option value="descartado">Descartado: no es la misma persona / error de captura</option></select></div>` : ''}
+        <div class="fld"><label for="m-aj">${val ? 'Observación' : 'Justificación'} <span class="req">*</span></label><textarea id="m-aj" rows="3" placeholder="Ej. Se confirmó por llamada que son hermanos"></textarea></div>
+        <p class="muted" style="font-size:12px;margin:0">Queda registrado con tu nombre, fecha y hora. No se puede editar ni borrar.</p>`, 'Registrar', async () => {
+        const res = val ? document.getElementById('m-ar').value : 'justificado', j = mval('m-aj');
+        if (j.length < 5){ S.modal.err = 'Escribe al menos 5 caracteres.'; return rerender(true); }
+        if (S.sb){ await rpc('revisar_alerta_telefono', {p_alerta:a.id, p_resultado:res, p_justificacion:j}); await recargarAlertas(); }
+        else { const nid = Date.now(); D.alertas_revision[nid] = {id:nid, alerta_id:a.id, proceso_id:a.proceso_id, resultado:res, justificacion:j, revisado_por:me().id, rol:rol(), revisado_en:nowISO()}; }
+        log((val ? 'Revisó' : 'Justificó') + ' alerta de teléfono ' + maskTel(a.telefono_norm), {entidad:'alerta', entidadId:String(a.id), procesoId:a.proceso_id, detalle:res + ': ' + j});
+        S.modal = null; rerender(true); toast('Revisión registrada.');
+      }, 'warn');
+    }
+    case 'consultarCoincidencia': { guardarBorradorLocal(); S.modal = null; return go('proceso', {pid:id}); }
     case 'liberarLlamada': {
       const i = D.intentos[id]; const ref = D.referencias[i.referenciaId];
       return openModal('Liberar llamada abierta', `<p>La llamada a <b>${esc(ref.nombre)}</b> está abierta a nombre de <b>${esc(uname(i.validadorId))}</b> desde ${fmtDT(i.fechaHora)}.</p><p class="muted">Se registrará como intento “Llamada liberada”, conservando lo que se haya capturado, y la referencia quedará disponible para que otra persona llame.</p><div class="fld"><label for="m-lib">Motivo <span class="req">*</span></label><input id="m-lib" placeholder="Ej. La llamada la continuará Angela"></div>`, 'Liberar llamada', async () => {
@@ -1323,15 +1561,19 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
   if (!el || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type === 'checkbox')) return;
   if (el.tagName === 'TR' && e.target.closest('button')) return;
-  handle(el.dataset.a, el, e).catch(err => { console.error(err); if (!err.shown) toast('Error: ' + traducirError(err), 'bad'); });
+  const a = el.dataset.a, unica = ACCIONES_UNICAS.has(a);
+  if (unica){ if (S.ocupado) return; S.ocupado = true; document.body.classList.add('ocupado'); }
+  handle(a, el, e).catch(err => { console.error(err); if (!err.shown) toast('Error: ' + traducirError(err), 'bad'); })
+    .finally(() => { if (unica){ S.ocupado = false; document.body.classList.remove('ocupado'); } });
 });
 document.addEventListener('input', e => {
   const el = e.target;
-  if (el.dataset.bind && S.draft){ setPath(S.draft, el.dataset.bind, el.dataset.bind.endsWith('telefono') ? digits(el.value).slice(0, 10) : el.value); if (S.draft.errores && S.draft.errores[el.dataset.bind]){ delete S.draft.errores[el.dataset.bind]; } }
+  if (el.dataset.bind && S.draft){ setPath(S.draft, el.dataset.bind, el.value); if (S.draft.errores && S.draft.errores[el.dataset.bind]){ delete S.draft.errores[el.dataset.bind]; } guardarBorradorLocalPronto(); if (el.dataset.bind.endsWith('telefono')) programarRevisionTel(); }
+  if (el.dataset.just && S.draft){ S.draft.justTel = S.draft.justTel || {}; S.draft.justTel[el.dataset.just] = el.value; guardarBorradorLocalPronto(); }
 });
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.dataset.bind && S.draft){ setPath(S.draft, el.dataset.bind, el.dataset.bind.endsWith('telefono') ? digits(el.value).slice(0, 10) : el.value); if (el.dataset.rerender) rerender(true); else scheduleRender(); return; }
+  if (el.dataset.bind && S.draft){ setPath(S.draft, el.dataset.bind, el.value); guardarBorradorLocal(); if (el.dataset.rerender) rerender(true); else scheduleRender(); return; }
   if (el.dataset.bindCheck && S.draft){ setPath(S.draft, el.dataset.bindCheck, el.checked); return rerender(true); }
   if (el.dataset.filter){ const [k, f] = el.dataset.filter.split('.'); S.f[k] = Object.assign({}, S.f[k], {[f]:el.value}); return rerender(true); }
   if (el.dataset.att || el.dataset.ans){ const i = intentosDe(S.p.refId).find(x => x.estado === 'abierto' && x.validadorId === me().id); if (!i) return; applyAttInput(el, i); if (el.dataset.rerender) rerender(true); return; }
@@ -1561,7 +1803,9 @@ async function cargarDemo(){
 }
 
 /* ========================= arranque ========================= */
-const COLS_DB = ['usuarios', 'clientes', 'procesos', 'referencias', 'intentos', 'bitacora', 'config'];
+const COLS_DB = ['usuarios', 'clientes', 'procesos', 'referencias', 'intentos', 'bitacora', 'config', 'alertas_telefono', 'alertas_revision'];
+const TABLAS_FILA = new Set(['usuarios', 'alertas_telefono', 'alertas_revision']);
+const TABLAS_OPCIONALES = new Set(['alertas_telefono', 'alertas_revision']);
 function bootDemo(){
   const d = buildDemo(Date.now());
   COLS.forEach(c => (d[c] || []).forEach(o => { D[c][o.id] = o; }));
@@ -1569,10 +1813,16 @@ function bootDemo(){
   S.mode = 'demo'; rerender();
 }
 function mapUsuario(r){ return {id:r.id, nombre:r.nombre, email:r.email, rol:r.rol, activo:r.activo, creadoEn:r.creado_en}; }
+async function recargarAlertas(){
+  for (const t of ['alertas_telefono', 'alertas_revision']){
+    try { const rows = await fetchAll(t); const m = {}; rows.forEach(r => { m[r.id] = r; }); D[t] = m; } catch (e) {}
+  }
+  scheduleRender();
+}
 async function fetchAll(t){
   const out = [], step = 1000;
   for (let from = 0; ; from += step){
-    const {data, error} = await S.sb.from(t).select(t === 'usuarios' ? '*' : 'id,data').order('id').range(from, from + step - 1);
+    const {data, error} = await S.sb.from(t).select(TABLAS_FILA.has(t) ? '*' : 'id,data').order('id').range(from, from + step - 1);
     if (error) throw error;
     out.push(...data);
     if (data.length < step) break;
@@ -1580,8 +1830,8 @@ async function fetchAll(t){
   return out;
 }
 async function cargarTodo(){
-  const res = await Promise.all(COLS_DB.map(fetchAll));
-  COLS_DB.forEach((t, k) => { const m = {}; res[k].forEach(r => { const o = t === 'usuarios' ? mapUsuario(r) : r.data; if (o && o.id) m[o.id] = o; }); D[t] = m; });
+  const res = await Promise.all(COLS_DB.map(t => TABLAS_OPCIONALES.has(t) ? fetchAll(t).catch(() => []) : fetchAll(t)));
+  COLS_DB.forEach((t, k) => { const m = {}; res[k].forEach(r => { const o = t === 'usuarios' ? mapUsuario(r) : TABLAS_FILA.has(t) ? r : r.data; if (o && o.id != null) m[o.id] = o; }); D[t] = m; });
 }
 function suscribir(){
   if (S.canal){ S.sb.removeChannel(S.canal); S.canal = null; }
@@ -1589,7 +1839,7 @@ function suscribir(){
   COLS_DB.forEach(t => {
     ch = ch.on('postgres_changes', {event:'*', schema:'public', table:t}, payload => {
       const r = payload.new; if (!r || !r.id) return;
-      D[t][r.id] = t === 'usuarios' ? mapUsuario(r) : r.data;
+      D[t][r.id] = t === 'usuarios' ? mapUsuario(r) : TABLAS_FILA.has(t) ? r : r.data;
       scheduleRender();
     });
   });
@@ -1669,7 +1919,7 @@ function vigilarInactividad(minutos){
 }
 const HASH_INICIAL = location.hash || '';
 if (/error_code=otp_expired|error=access_denied/.test(HASH_INICIAL)) { S.loginErr = 'El enlace del correo ya venció o ya se usó. Pide al administrador que te envíe uno nuevo.'; history.replaceState(null, '', location.pathname); }
-const VERSION_APP = 'v2026-12-02-reactivar';
+const VERSION_APP = 'v2026-12-04-2.0';
 function vigilarVersion(){
   const revisar = async () => {
     try {

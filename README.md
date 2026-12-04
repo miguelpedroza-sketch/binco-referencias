@@ -137,3 +137,13 @@ La tabla `auditoria` guarda, sin que la aplicación intervenga, una copia de cad
 Sustituye `index.html` en el repositorio. Los datos no se tocan. Si una versión nueva trae cambios en
 `schema.sql`, vuelve a ejecutarlo completo en el SQL Editor: está hecho para correr varias veces sin
 perder información.
+
+---
+
+## Versión 2.0 · Detector de teléfonos duplicados
+
+Ver `CAMBIOS_2.0.md` para el reporte completo. Para instalarla sobre un proyecto existente:
+
+1. Supabase → SQL Editor → ejecutar `migracion_001_detector_telefonos.sql` (no borra datos; se puede repetir).
+2. Opcional: ejecutar `prueba_migracion_001_revertida.sql` junto con la migración para comprobarla sin guardar nada (termina con un error a propósito que muestra los resultados y deshace todo).
+3. Publicar `index.html` de la versión 2.0.
